@@ -240,12 +240,12 @@ npm run lint && npm run build
 ```
 
 #### Criterios deterministas de aceptación (Hito 2)
-- [ ] `POST /api/v1/auth/login` devuelve `200` + JWT válido con credenciales válidas y `401` con clave errónea o usuario inactivo (`activo = 0`).
-- [ ] Un token `CAJERO` recibe `403 Forbidden` en `GET/POST /users`, `PATCH /users/:id/status`, `POST /exchange-rates`, `POST /categories`, `POST /products`, `PUT /products/:id` y `PATCH /products/:id/status`.
-- [ ] Al registrar una nueva tasa BCV (`POST /api/v1/exchange-rates`), la tasa anterior pasa a `vigente = 0`, la nueva queda `vigente = 1`, los productos `BCV` recalculan `precio_bs = ROUND(precio_usd * tasa, 2)` y los productos `FIJO_BS` conservan su `precio_fijo_bs` exacto.
-- [ ] `POST /api/v1/products` rechaza SKU repetido con `409 Conflict` y precios `<= 0` con `400 Bad Request`.
-- [ ] `GET /api/v1/products/alerts` devuelve exclusivamente productos activos con `stock_actual <= stock_minimo`, clasificados como `AGOTADO` (`stock_actual === 0`) o `BAJO_STOCK`.
-- [ ] 100% de pruebas unitarias e integración del Hito 2 en verde.
+- [x] `POST /api/v1/auth/login` devuelve `200` + JWT válido con credenciales válidas y `401` con clave errónea o usuario inactivo (`activo = 0`).
+- [x] Un token `CAJERO` recibe `403 Forbidden` en `GET/POST /users`, `PATCH /users/:id/status`, `POST /exchange-rates`, `POST /categories`, `POST /products`, `PUT /products/:id` y `PATCH /products/:id/status`.
+- [x] Al registrar una nueva tasa BCV (`POST /api/v1/exchange-rates`), la tasa anterior pasa a `vigente = 0`, la nueva queda `vigente = 1`, los productos `BCV` recalculan `precio_bs = ROUND(precio_usd * tasa, 2)` y los productos `FIJO_BS` conservan su `precio_fijo_bs` exacto.
+- [x] `POST /api/v1/products` rechaza SKU repetido con `409 Conflict` y precios `<= 0` con `400 Bad Request`.
+- [x] `GET /api/v1/products/alerts` devuelve exclusivamente productos activos con `stock_actual <= stock_minimo`, clasificados como `AGOTADO` (`stock_actual === 0`) o `BAJO_STOCK`.
+- [x] 100% de pruebas unitarias e integración del Hito 2 en verde.
 
 ---
 

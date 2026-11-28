@@ -13,7 +13,7 @@
     "test:integration": "vitest run src/__tests__/integration",
     "db:migrate": "tsx src/scripts/migrate.ts",
     "db:seed": "tsx src/scripts/seed.ts",
-    "db:reset-test": "tsx src/scripts/migrate.ts --test --reset"
+    "db:reset-test": "tsx src/scripts/migrate.ts --test --reset && tsx src/scripts/seed.ts --test"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

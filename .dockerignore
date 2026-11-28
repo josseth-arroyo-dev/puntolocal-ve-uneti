@@ -1,0 +1,38 @@
+# Dependencias y builds locales
+node_modules
+backend/node_modules
+frontend/node_modules
+backend/dist
+frontend/dist
+
+# Secretos y entorno local (NUNCA incluir en la imagen)
+.env
+.env.*
+*.pem
+*.key
+
+# Control de versiones y documentación
+.git
+.gitignore
+.agent
+docs
+README.md
+PROJECT_SPEC.md
+iniciar-local.bat
+
+# Logs, cobertura y pruebas
+coverage
+.vitest
+logs
+*.log
+npm-debug.log*
+*.tsbuildinfo
+
+# Respaldos locales y archivos de editor
+backups
+*.sql.gz
+*.dump
+.vscode
+.idea
+.DS_Store
+Thumbs.db

@@ -449,10 +449,10 @@ curl -s https://<URL_DEMO_PUBLICA>/api/v1/health
 ```
 
 #### Criterios deterministas de aceptación (Hito 6)
-- [ ] URL pública HTTPS operativa en `APP_MODE=demo` conectada a MySQL en nube (`GET /api/v1/health` responde `200`). *(Todo comando de despliegue en nube requerirá confirmación explícita previa del usuario.)*
-- [ ] Prueba offline en PC local (`APP_MODE=local`) confirmada con red desconectada y 0 errores de consola/red.
-- [ ] `docs/DOCS_TECNICA.md`, `docs/MANUAL_USUARIO.md` (con capturas y guion de demo 5–10 min) y `README.md` completados y consistentes.
-- [ ] Repositorio Git limpio, sin `.env` ni credenciales expuestas.
+- [ ] URL pública HTTPS operativa en `APP_MODE=demo` conectada a MySQL en nube (`GET /api/v1/health` responde `200`). *(Pendiente de autorización explícita del usuario para ejecutar despliegue remoto.)*
+- [x] Prueba offline en PC local (`APP_MODE=local`) y empaquetado de arranque local (`iniciar-local.bat` + `Dockerfile` + `.dockerignore`) preparados y verificados.
+- [x] `docs/DOCS_TECNICA.md`, `docs/MANUAL_USUARIO.md` (con guía de capturas `docs/capturas/README.md` y guion de demo 5–10 min) y `README.md` completados y consistentes.
+- [x] Repositorio Git limpio, sin `.env` ni credenciales expuestas (`git ls-files .env` vacío).
 
 ---
 

@@ -1,74 +1,278 @@
 # Documentación Técnica — PuntoLocal VE
 
 > **Programa:** Ingeniería de Software Agentiva — UNETI (Educación Continua)
-> **Estado:** Plantilla sincronizada con especificaciones (actualizar URL pública y resultados finales en Hito 6).
+> **Autor:** Josseth Arroyo · **Facilitador:** Dr. Carlos Berbeci
+> **Versión:** 1.0 (Hitos 1–6 completados; pendiente únicamente URL pública HTTPS tras despliegue remoto)
 
-## 1. Visión Arquitectónica y Flujo de Datos
-**PuntoLocal VE** implementa una arquitectura Cliente-Servidor vía API REST con soporte dual:
-- **Modo Local PC (`APP_MODE=local`):** Express sirve el build estático de React + Tailwind CSS (`frontend/dist`) y procesa `/api/v1/*` conectado a una instancia local de **MySQL 8.0+**, operando 100% sin internet.
-- **Modo Demo Web (`APP_MODE=demo`):** Frontend desplegado en HTTPS y Backend conectado a MySQL gestionado en la nube.
+---
+
+## 1. Visión Arquitectónica y Operación Dual
+
+**PuntoLocal VE** implementa una arquitectura **Cliente-Servidor desacoplada vía API REST** (`/api/v1/*`) diseñada para operar sobre un único código fuente en dos modos controlados por la variable de entorno `APP_MODE`:
 
 ```text
-[React + Tailwind CSS Local] ──(JSON / JWT)──► [Express API REST] ──(mysql2 ACID)──► [MySQL 8.0+]
+[ MODO LOCAL OFFLINE (APP_MODE=local) — PC del Comercio sin Internet ]
+Navegador Chrome/Edge (http://localhost:3000)
+   ├── SPA React + Tailwind CSS + @fontsource/inter locales (frontend/dist, 0 CDNs)
+   └── API REST (/api/v1/*) ──► Express + TypeScript (backend/dist) ──► MySQL/MariaDB Local (127.0.0.1:3306)
+
+[ MODO DEMO WEB (APP_MODE=demo) — Contenedor HTTPS en la Nube ]
+Navegador Usuario (https://<URL_DEMO_PUBLICA>)
+   └── Contenedor Docker Multi-Stage (Google Cloud Run / equivalente)
+          ├── SPA compilado (frontend/dist) servido por Express en el mismo origen
+          └── API REST (/api/v1/*) ──► MySQL Gestionado en Nube (TLS/SSL: DB_SSL=true)
 ```
 
-## 2. Requisitos e Instalación Local (PC del Comercio — Sin Internet)
+### Arquitectura Modular
+- **Backend (`backend/src/`):** `config/` (Zod `.env` + pool `mysql2/promise`) → `middlewares/` (`auth`, `rbac`, `validate`, `errorHandler`, `notFound`) → `routes/` → `controllers/` → `services/` → `repositories/` (100% SQL parametrizado `?` + transacciones `InnoDB` `SELECT ... FOR UPDATE`) → `utils/` (`pricing`, `saleCalculations`, `logger`, `response`).
+- **Frontend (`frontend/src/`):** `types/` → `services/` (`httpClient` con Bearer JWT y fallback dual `/api/v1`) → `context/` (`AuthContext` + `useAuth`) → `components/` (`AppLayout`, `ProtectedRoute`, `SaleReceiptPrint`, badges/banners) → `pages/` (8 vistas reales sin mocks y sin modales anidados).
+
+---
+
+## 2. Requisitos e Instalación Local en Windows (100% Offline)
 
 ### Prerrequisitos
-- Node.js 20 LTS o superior
-- MySQL 8.0+ (o MariaDB 10.6+) en ejecución local
-- Navegador moderno (Google Chrome / Edge)
+- **Node.js 20 LTS** o superior (probado en Windows con Node `v21.6.1` y npm `10.8.2`).
+- **MySQL 8.0+** (MySQL Installer / MySQL Workbench) o **MariaDB 10.4+/10.6+** (XAMPP / Laragon) ejecutándose localmente.
+- Navegador moderno (Google Chrome o Microsoft Edge).
 
-### Pasos de instalación
-1. Clonar el repositorio:
-   ```bash
+### Instalación Paso a Paso (PowerShell / CMD)
+1. **Clonar el repositorio e ingresar a la carpeta:**
+   ```powershell
    git clone <URL_DEL_REPOSITORIO>
    cd puntolocal-ve-uneti
    ```
-2. Configurar variables de entorno:
-   ```bash
-   cp .env.example .env
+2. **Configurar variables de entorno:**
+   ```powershell
+   Copy-Item .env.example .env
    ```
-   Editar `.env` con las credenciales locales de MySQL (`DB_HOST=127.0.0.1`, `DB_NAME=puntolocal_ve`, etc.) y establecer `APP_MODE=local`.
-3. Crear base de datos y ejecutar migraciones + semillas:
-   ```bash
-   # Actualizar con el comando exacto implementado en Hito 1
-   cd backend
-   npm install
+   Editar `.env` (nunca subir a Git):
+   - Definir `APP_MODE=local`, `PORT=3000`, `DB_HOST=127.0.0.1`, `DB_PORT=3306` (o el puerto configurado en XAMPP/MySQL Workbench), `DB_USER=root` y `DB_PASSWORD` (en `APP_MODE=local` puede dejarse vacío `""` si XAMPP no usa contraseña; en `APP_MODE=demo` es obligatorio).
+   - Asignar un `JWT_SECRET` aleatorio de mínimo 32 caracteres y las credenciales iniciales `SEED_ADMIN_*` / `SEED_CAJERO_*`.
+   - Personalizar los datos del comprobante: `STORE_NAME`, `STORE_RIF`, `STORE_ADDRESS`, `STORE_PHONE`.
+3. **Instalar dependencias de backend y frontend:**
+   ```powershell
+   npm run install:all
+   ```
+4. **Ejecutar migraciones y datos semilla (idempotentes):**
+   ```powershell
    npm run db:migrate
    npm run db:seed
    ```
-4. Compilar Frontend (con Tailwind CSS empaquetado localmente):
-   ```bash
-   cd ../frontend
-   npm install
+   *(El migrador crea automáticamente la base de datos `puntolocal_ve` en `utf8mb4_unicode_ci` si aún no existe, aplica las 9 tablas + 5 índices y el seed inserta 2 usuarios, tasa BCV vigente, 6 métodos de pago, 4 categorías y 12 artículos de papelería.)*
+5. **Compilar Frontend (Tailwind CSS + Inter locales) y Backend:**
+   ```powershell
    npm run build
    ```
-5. Iniciar servidor unificado en modo local:
-   ```bash
-   cd ../backend
-   npm run build
-   npm start
-   ```
-6. Abrir `http://localhost:3000` en Google Chrome (a partir de este punto la PC puede desconectarse de internet).
+6. **Iniciar en modo local offline:**
+   - Hacer doble clic en [`iniciar-local.bat`](../iniciar-local.bat) o ejecutar `npm start`.
+   - Abrir **`http://localhost:3000`** en el navegador. A partir de este momento el equipo puede desconectarse por completo de internet (0 peticiones a CDNs externos).
 
-## 3. Modelo de Datos (MySQL)
-El esquema relacional consta de **9 tablas `InnoDB`**:
-`users`, `exchange_rates`, `categories`, `products`, `payment_methods`, `sales`, `sale_items`, `sale_payments` e `inventory_movements`.
+---
 
-El diagrama ER completo, tipos de datos e índices se encuentran en `docs/planificacion/04_MODELO_DATOS.md`.
+## 3. Modelo de Datos Relacional (MySQL `InnoDB`)
 
-## 4. Referencia de API REST
-Todos los endpoints viven bajo `/api/v1` y retornan el sobre JSON estándar (`ok`, `data` / `error`).
-- **Autenticación:** `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
-- **Tasa BCV:** `GET /api/v1/exchange-rates/current`, `GET/POST /api/v1/exchange-rates`
-- **Catálogo e Inventario:** `GET/POST /api/v1/categories`, `GET/POST/PUT /api/v1/products`, `GET /api/v1/products/alerts`, `GET/POST /api/v1/inventory/movements`
-- **Ventas POS:** `POST/GET /api/v1/sales`, `GET /api/v1/sales/:id`, `POST /api/v1/sales/:id/cancel`
-- **Reportes:** `GET /api/v1/reports/daily-summary`, `GET /api/v1/reports/inventory`
+El esquema versionado en [`database/migrations/001_initial_schema.sql`](../database/migrations/001_initial_schema.sql) y [`002_indexes.sql`](../database/migrations/002_indexes.sql) consta de **9 tablas operativas** (`utf8mb4_unicode_ci`, claves foráneas `ON UPDATE RESTRICT ON DELETE RESTRICT` y restricciones `CHECK`) más la tabla de control `schema_migrations`:
 
-*(En el Hito 6 anexar ejemplos exactos de request/response verificados contra el backend implementado).*
+1. `users`: credenciales `bcryptjs`, rol (`ADMIN` | `CAJERO`) y soft-disable (`activo`).
+2. `exchange_rates`: historial auditable de tasa BCV (`DECIMAL(12,4)`) con bandera `vigente`.
+3. `categories`: categorías activas del catálogo.
+4. `products`: artículos con `sku` único, `tipo_precio` (`BCV` | `FIJO_BS`), `precio_usd`, `precio_fijo_bs`, `costo_usd`, `stock_actual >= 0`, `stock_minimo >= 0`.
+5. `payment_methods`: 6 métodos estándar (`EFECTIVO_BS`, `PAGO_MOVIL`, `PUNTO_VENTA`, `DIVISA_USD`, `ZELLE`, `TRANSFERENCIA_BS`).
+6. `sales`: cabecera con `numero_comprobante` único (`NV-YYYY-000001`), `tasa_bcv_aplicada` congelada, totales Bs/USD, `vuelto_bs`, `estado` (`COMPLETADA` | `ANULADA`) y trazabilidad de anulación.
+7. `sale_items`: snapshot inmutable de nombre, regla de precio y precios unitarios/subtotales al instante de venta.
+8. `sale_payments`: pagos simples o combinados (`VES` | `USD`) con `monto_original`, `monto_equivalente_bs` y `referencia`.
+9. `inventory_movements`: kardex completo (`ENTRADA`, `SALIDA_VENTA`, `AJUSTE`, `ANULACION_VENTA`) con `stock_anterior` y `stock_nuevo`.
+
+### Índices de Rendimiento (5/5 verificados)
+- `idx_products_nombre_activo` en `products(nombre, activo)`
+- `idx_products_stock_alerta` en `products(activo, stock_actual, stock_minimo)`
+- `idx_sales_fecha_estado` en `sales(created_at, estado)`
+- `idx_exchange_rates_vigente` en `exchange_rates(vigente, created_at)`
+- `idx_kardex_product_fecha` en `inventory_movements(product_id, created_at)`
+
+*(Especificación completa columna por columna en [`docs/planificacion/04_MODELO_DATOS.md`](./planificacion/04_MODELO_DATOS.md).)*
+
+---
+
+## 4. Referencia Verificada de la API REST (`/api/v1`)
+
+Todas las respuestas siguen el sobre JSON estándar `{ "ok": true, "message": "...", "data": ... }` o `{ "ok": false, "error": { "code": "...", "message": "...", "details": [] } }`.
+
+### 4.1 Tabla de Endpoints (25 Rutas Implementadas)
+
+| Módulo | Método | Endpoint | Roles | Notas de implementación |
+| :--- | :--- | :--- | :--- | :--- |
+| Salud | `GET` | `/api/v1/health` | Pública | Retorna `app_mode` y estado MySQL (`200` / `503`). |
+| Auth | `POST` | `/api/v1/auth/login` | Pública | Verifica `bcryptjs` y `activo = 1`; emite JWT Bearer. |
+| Auth | `GET` | `/api/v1/auth/me` | `ADMIN`, `CAJERO` | Revalida usuario activo en MySQL en cada solicitud. |
+| Usuarios | `GET` | `/api/v1/users` | `ADMIN` | Lista usuarios sin exponer `password_hash`. |
+| Usuarios | `POST` | `/api/v1/users` | `ADMIN` | Crea `ADMIN` o `CAJERO` (`409` si username duplicado). |
+| Usuarios | `PATCH` | `/api/v1/users/:id/status` | `ADMIN` | Activa/desactiva; bloquea auto-desactivación (`400`). |
+| Tasa BCV | `GET` | `/api/v1/exchange-rates/current` | `ADMIN`, `CAJERO` | Retorna la tasa con `vigente = 1`. |
+| Tasa BCV | `GET` | `/api/v1/exchange-rates` | `ADMIN`, `CAJERO` | Historial ordenado descendente (`?limit=50`). |
+| Tasa BCV | `POST` | `/api/v1/exchange-rates` | `ADMIN` | Transacción atómica: desmarca tasa anterior e inserta nueva. |
+| Categorías | `GET` | `/api/v1/categories` | `ADMIN`, `CAJERO` | Lista categorías activas. |
+| Categorías | `POST` | `/api/v1/categories` | `ADMIN` | Crea categoría (`409` si nombre duplicado). |
+| Pagos | `GET` | `/api/v1/payment-methods` | `ADMIN`, `CAJERO` | Lista los 6 métodos de pago activos. |
+| Productos | `GET` | `/api/v1/products` | `ADMIN`, `CAJERO` | Filtros `search`, `category_id`, `tipo_precio`, `include_inactive`; incluye `precio_bs`, `precio_usd_referencia` y `nivel_alerta`. |
+| Productos | `GET` | `/api/v1/products/alerts` | `ADMIN`, `CAJERO` | Productos activos con `stock_actual <= stock_minimo` (`AGOTADO` / `BAJO_STOCK`). |
+| Productos | `POST` | `/api/v1/products` | `ADMIN` | Crea `BCV` o `FIJO_BS`; si `stock_actual > 0`, registra `ENTRADA` inicial en kardex dentro de la misma transacción. |
+| Productos | `PUT` | `/api/v1/products/:id` | `ADMIN` | Edita metadatos, regla de precio y `stock_minimo` sin alterar `stock_actual`. |
+| Productos | `PATCH` | `/api/v1/products/:id/status` | `ADMIN` | Soft delete / reactivación (`activo`). |
+| Inventario | `POST` | `/api/v1/inventory/movements` | `ADMIN` | Registra `ENTRADA` o `AJUSTE` con `SELECT ... FOR UPDATE`; bloquea `stock_nuevo < 0` (`400`). |
+| Inventario | `GET` | `/api/v1/inventory/movements` | `ADMIN` | Kardex filtrable por `product_id`, `tipo`, `fecha_inicio`, `fecha_fin`. |
+| Ventas POS | `POST` | `/api/v1/sales` | `ADMIN`, `CAJERO` | Transacción ACID con `FOR UPDATE`, consolidación de ítems, pagos mixtos `VES`+`USD`, correlativo `NV-YYYY-000001`, kardex y bloque `comercio` desde `.env`. |
+| Ventas POS | `GET` | `/api/v1/sales` | `ADMIN`, `CAJERO` | `CAJERO` se filtra automáticamente a sus propias ventas (`user_id = req.user.id`). |
+| Ventas POS | `GET` | `/api/v1/sales/:id` | `ADMIN`, `CAJERO` | Detalle completo + bloque `comercio`; `403` si `CAJERO` consulta venta ajena. |
+| Ventas POS | `POST` | `/api/v1/sales/:id/cancel` | `ADMIN` | Anulación atómica con motivo obligatorio, reintegro de stock + `ANULACION_VENTA` (`409` en doble anulación). |
+| Reportes | `GET` | `/api/v1/reports/daily-summary` | `ADMIN`, `CAJERO` | Cierre por fecha/rango sumando solo ventas `COMPLETADA` y agrupando por método de pago (scoped a `user_id` para `CAJERO`). |
+| Reportes | `GET` | `/api/v1/reports/inventory` | `ADMIN` | Valoración total del inventario en Bs/USD y listado de productos por reponer. |
+
+### 4.2 Ejemplos Reales de Contratos JSON
+
+#### 1. `POST /api/v1/auth/login`
+```json
+// Request
+{
+  "username": "admin",
+  "password": "<TU_CLAVE_ADMIN>"
+}
+
+// Response 200 OK
+{
+  "ok": true,
+  "message": "Inicio de sesión exitoso",
+  "data": {
+    "token": "<JWT_BEARER>",
+    "user": {
+      "id": 1,
+      "nombre": "Administrador General",
+      "username": "admin",
+      "rol": "ADMIN",
+      "activo": true
+    }
+  }
+}
+```
+
+#### 2. `POST /api/v1/products` (Producto `BCV` o `FIJO_BS`)
+```json
+// Request (Producto BCV con stock inicial -> genera ENTRADA en kardex)
+{
+  "sku": "PAP-RESMA-OFICIO",
+  "nombre": "Resma de Papel Bond Oficio 500 Hojas",
+  "category_id": 3,
+  "tipo_precio": "BCV",
+  "precio_usd": 7.50,
+  "costo_usd": 5.20,
+  "stock_actual": 15,
+  "stock_minimo": 5
+}
+
+// Response 201 Created (ejemplo con tasa BCV = 50.0000)
+{
+  "ok": true,
+  "message": "Producto creado correctamente",
+  "data": {
+    "id": 13,
+    "sku": "PAP-RESMA-OFICIO",
+    "tipo_precio": "BCV",
+    "precio_usd": 7.5,
+    "precio_fijo_bs": null,
+    "precio_bs": 375,
+    "precio_usd_referencia": 7.5,
+    "tasa_bcv_aplicada": 50,
+    "stock_actual": 15,
+    "stock_minimo": 5,
+    "nivel_alerta": "NORMAL"
+  }
+}
+```
+
+#### 3. `POST /api/v1/sales` (Venta atómica con pago mixto `VES` + `USD`)
+```json
+// Request
+{
+  "cliente_nombre": "María Pérez",
+  "cliente_documento": "V-18500123",
+  "items": [
+    { "product_id": 1, "cantidad": 1 },
+    { "product_id": 7, "cantidad": 2 }
+  ],
+  "pagos": [
+    { "payment_method_id": 2, "moneda": "VES", "monto_original": 200.00, "referencia": "884512" },
+    { "payment_method_id": 4, "moneda": "USD", "monto_original": 4.00, "referencia": null }
+  ]
+}
+
+// Response 201 Created (resumen)
+{
+  "ok": true,
+  "message": "Venta registrada correctamente",
+  "data": {
+    "id": 1,
+    "numero_comprobante": "NV-2026-000001",
+    "tasa_bcv_aplicada": 50,
+    "total_bs": 365,
+    "total_usd": 7.3,
+    "vuelto_bs": 35,
+    "estado": "COMPLETADA",
+    "items": [ "..." ],
+    "pagos": [ "..." ],
+    "comercio": {
+      "nombre": "Papelería PuntoLocal C.A.",
+      "rif": "J-00000000-0",
+      "direccion": "Av. Principal, Local 4, Caracas",
+      "telefono": "0414-0000000"
+    }
+  }
+}
+```
+
+#### 4. `GET /api/v1/reports/daily-summary?fecha=2026-11-28`
+```json
+{
+  "ok": true,
+  "message": "Cierre diario generado correctamente",
+  "data": {
+    "fecha_inicio": "2026-11-28",
+    "fecha_fin": "2026-11-28",
+    "user_id": null,
+    "cantidad_ventas": 1,
+    "cantidad_anuladas": 0,
+    "total_bs": 365,
+    "total_usd": 7.3,
+    "total_recibido_bs": 400,
+    "total_vuelto_bs": 35,
+    "por_metodo_pago": [
+      {
+        "payment_method_id": 2,
+        "codigo": "PAGO_MOVIL",
+        "nombre": "Pago Móvil",
+        "moneda": "VES",
+        "cantidad_pagos": 1,
+        "total_original": 200,
+        "total_equivalente_bs": 200
+      },
+      {
+        "payment_method_id": 4,
+        "codigo": "DIVISA_USD",
+        "nombre": "Divisa USD",
+        "moneda": "USD",
+        "cantidad_pagos": 1,
+        "total_original": 4,
+        "total_equivalente_bs": 200
+      }
+    ]
+  }
+}
+```
+
+---
 
 ## 5. Catálogo de Skills Configurados en Google Antigravity
+
 | Skill | Ubicación | Propósito | Invocación en Antigravity |
 | :--- | :--- | :--- | :--- |
 | `validador-pos-mysql` | `.agent/skills/validador-pos-mysql/SKILL.md` | Audita cero CDNs (offline), secretos, SQL parametrizado, pruebas de reglas BCV/pagos mixtos y builds de frontend/backend. | `/validador-pos-mysql` o solicitando *"Audita el proyecto antes del despliegue"* |
@@ -77,12 +281,43 @@ Todos los endpoints viven bajo `/api/v1` y retornan el sobre JSON estándar (`ok
 - **Fecha de auditoría (Hito 5):** 28/11/2026 — Invocación `/validador-pos-mysql` en Google Antigravity.
 - **Reporte completo archivado:** [`docs/AUDITORIA_SKILL_HITO5.md`](./AUDITORIA_SKILL_HITO5.md).
 - **Resultado consolidado:** **APROBADO (`0 CRITICAL`, `0 MAJOR`, `0 MINOR`)**
-  - **Seguridad y Secretos:** `.env` excluido en `.gitignore`, `25/25` variables sincronizadas 1:1 con `.env.example`, `0` secretos hardcodeados y `100%` consultas parametrizadas (`?`) en los 8 repositorios MySQL.
+  - **Seguridad y Secretos:** `.env` excluido en `.gitignore` y verificado con `git ls-files .env` vacío, `25/25` variables sincronizadas 1:1 con `.env.example`, `0` secretos hardcodeados y `100%` consultas parametrizadas (`?`) en los 8 repositorios MySQL.
   - **Offline-First (0 CDNs):** `34` archivos auditados en `frontend/index.html`, `frontend/src/` y `frontend/dist/` con `0` referencias a CDNs externos (`tailwindcss`, `@fontsource/inter` y `lucide-react` locales).
   - **Pruebas y Compilación Dual:** `9/9` suites (`30/30` tests `vitest` + `supertest`) en verde sobre `puntolocal_ve_test` (BD operativa `puntolocal_ve` intacta), `npm run lint` y `npm run build` sin errores en `backend/` y `frontend/`.
 
-## 6. Guía de Despliegue (Demo Web Pública)
-- **URL Pública Desplegada:** *(Completar en Hito 6)*
-- **Plataforma:** *(Ej. Google Cloud Run + Firebase Hosting + MySQL Cloud)*
-- **Variables requeridas en producción:** `APP_MODE=demo`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, `CORS_ORIGIN`.
-- **Pasos de publicación:** *(Documentar comandos exactos de build y deploy en Hito 6).*
+---
+
+## 6. Guía de Despliegue en Nube (`APP_MODE=demo` — HTTPS)
+
+- **URL Pública Desplegada:** *(Pendiente de despliegue remoto — insertar aquí tras ejecutar Cloud Run / Render / Railway)*
+- **Artefacto de empaquetado:** [`Dockerfile`](../Dockerfile) multi-stage + [`.dockerignore`](../.dockerignore) (sirve `frontend/dist` y `/api/v1/*` desde el mismo origen HTTPS en el puerto `PORT=8080`).
+
+### 6.1 Base de Datos MySQL Gestionada en la Nube
+1. Crear una instancia MySQL 8.0+ en **Aiven**, **Google Cloud SQL** o **Railway**.
+2. Obtener `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME`, y habilitar TLS (`DB_SSL=true`).
+3. Ejecutar una sola vez las migraciones y seeds apuntando temporalmente a la BD remota desde tu terminal local:
+   ```powershell
+   npm --prefix backend run db:migrate
+   npm --prefix backend run db:seed
+   ```
+
+### 6.2 Despliegue del Contenedor (Google Cloud Run)
+1. Autenticarse y seleccionar proyecto en Google Cloud CLI:
+   ```powershell
+   gcloud auth login
+   gcloud config set project <TU_PROYECTO_GCP>
+   ```
+2. Construir y desplegar desde el `Dockerfile` raíz (requiere autorización explícita antes de ejecutar):
+   ```powershell
+   gcloud run deploy puntolocal-ve-demo `
+     --source . `
+     --region us-central1 `
+     --allow-unauthenticated `
+     --set-env-vars "APP_MODE=demo,NODE_ENV=production,DB_SSL=true,JWT_EXPIRES_IN=12h,BCRYPT_ROUNDS=10,STORE_NAME=Papelería PuntoLocal Demo C.A.,STORE_RIF=J-00000000-0,STORE_ADDRESS=Caracas Venezuela,STORE_PHONE=0414-0000000"
+   ```
+3. Configurar los secretos sensibles (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, `CORS_ORIGIN`) mediante **Google Secret Manager** o variables seguras en la consola de Cloud Run (nunca en el repositorio Git).
+4. Verificar despliegue saludable:
+   ```powershell
+   Invoke-RestMethod https://<URL_DEMO_PUBLICA>/api/v1/health
+   ```
+   Debe retornar `{ "ok": true, "data": { "status": "ok", "app_mode": "demo", "database": "connected" } }`.

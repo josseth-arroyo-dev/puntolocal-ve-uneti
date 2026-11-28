@@ -308,12 +308,12 @@ npm run lint && npm run build
 ```
 
 #### Criterios deterministas de aceptación (Hito 3)
-- [ ] Venta con pago mixto (`Pago Móvil` VES + `Divisa USD`) descuenta stock exacto, calcula `vuelto_bs`, congela `tasa_bcv_aplicada` y crea registros en `sales`, `sale_items`, `sale_payments` e `inventory_movements` (`SALIDA_VENTA`).
-- [ ] Cambiar la tasa BCV posteriormente **no modifica** `total_bs`, `total_usd` ni subtotales de ventas históricas (`KPI-04`).
-- [ ] Intentar vender cantidad superior a `stock_actual` devuelve `409 Conflict` y deja `sales`, `products` e `inventory_movements` intactos (rollback verificado).
-- [ ] `POST /api/v1/sales/:id/cancel` devuelve `403` para `CAJERO`, `200` para `ADMIN` devolviendo stock y registrando `ANULACION_VENTA`, y `409` si se intenta anular dos veces.
-- [ ] `GET /api/v1/reports/daily-summary` suma exclusivamente ventas `COMPLETADA` y cuadra los subtotales por método de pago.
-- [ ] 100% de la suite `vitest` + `supertest` pasa en verde.
+- [x] Venta con pago mixto (`Pago Móvil` VES + `Divisa USD`) descuenta stock exacto, calcula `vuelto_bs`, congela `tasa_bcv_aplicada` y crea registros en `sales`, `sale_items`, `sale_payments` e `inventory_movements` (`SALIDA_VENTA`).
+- [x] Cambiar la tasa BCV posteriormente **no modifica** `total_bs`, `total_usd` ni subtotales de ventas históricas (`KPI-04`).
+- [x] Intentar vender cantidad superior a `stock_actual` devuelve `409 Conflict` y deja `sales`, `products` e `inventory_movements` intactos (rollback verificado).
+- [x] `POST /api/v1/sales/:id/cancel` devuelve `403` para `CAJERO`, `200` para `ADMIN` devolviendo stock y registrando `ANULACION_VENTA`, y `409` si se intenta anular dos veces.
+- [x] `GET /api/v1/reports/daily-summary` suma exclusivamente ventas `COMPLETADA` y cuadra los subtotales por método de pago.
+- [x] 100% de la suite `vitest` + `supertest` pasa en verde.
 
 ---
 

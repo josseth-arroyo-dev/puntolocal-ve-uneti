@@ -5,6 +5,13 @@ export type SaleStatus = 'COMPLETADA' | 'ANULADA';
 export type InventoryMovementType = 'ENTRADA' | 'SALIDA_VENTA' | 'AJUSTE' | 'ANULACION_VENTA';
 export type StockAlertLevel = 'AGOTADO' | 'BAJO_STOCK' | 'NORMAL';
 
+export interface StoreInfo {
+  nombre: string;
+  rif: string;
+  direccion: string;
+  telefono: string;
+}
+
 export interface AuthUser {
   id: number;
   nombre: string;
@@ -84,4 +91,118 @@ export interface ProductWithCalculatedPrices extends ProductRecord {
   precio_usd_referencia: number;
   tasa_bcv_aplicada: number;
   nivel_alerta: StockAlertLevel;
+}
+
+export interface InventoryMovementRecord {
+  id: number;
+  product_id: number;
+  producto_sku?: string;
+  producto_nombre?: string;
+  user_id: number;
+  usuario_nombre?: string;
+  usuario_username?: string;
+  tipo: InventoryMovementType;
+  cantidad: number;
+  stock_anterior: number;
+  stock_nuevo: number;
+  referencia_id: number | null;
+  motivo: string;
+  created_at: Date;
+}
+
+export interface SaleItemRecord {
+  id: number;
+  sale_id: number;
+  product_id: number;
+  producto_sku?: string;
+  producto_nombre_snapshot: string;
+  tipo_precio_snapshot: PriceType;
+  cantidad: number;
+  precio_unitario_bs: number;
+  precio_unitario_usd: number;
+  subtotal_bs: number;
+  subtotal_usd: number;
+}
+
+export interface SalePaymentRecord {
+  id: number;
+  sale_id: number;
+  payment_method_id: number;
+  metodo_codigo?: string;
+  metodo_nombre?: string;
+  moneda: CurrencyCode;
+  monto_original: number;
+  monto_equivalente_bs: number;
+  referencia: string | null;
+  created_at: Date;
+}
+
+export interface SaleRecord {
+  id: number;
+  numero_comprobante: string;
+  user_id: number;
+  cajero_nombre?: string;
+  cajero_username?: string;
+  cliente_nombre: string;
+  cliente_documento: string | null;
+  tasa_bcv_aplicada: number;
+  total_bs: number;
+  total_usd: number;
+  vuelto_bs: number;
+  estado: SaleStatus;
+  motivo_anulacion: string | null;
+  anulada_por: number | null;
+  anulada_por_nombre?: string | null;
+  anulada_at: Date | null;
+  created_at: Date;
+}
+
+export interface SaleDetail extends SaleRecord {
+  items: SaleItemRecord[];
+  pagos: SalePaymentRecord[];
+  comercio: StoreInfo;
+}
+
+export interface PaymentMethodSummary {
+  payment_method_id: number;
+  codigo: string;
+  nombre: string;
+  moneda: CurrencyCode;
+  cantidad_pagos: number;
+  total_original: number;
+  total_equivalente_bs: number;
+}
+
+export interface DailySummaryReport {
+  fecha_inicio: string;
+  fecha_fin: string;
+  user_id: number | null;
+  cantidad_ventas: number;
+  cantidad_anuladas: number;
+  total_bs: number;
+  total_usd: number;
+  total_recibido_bs: number;
+  total_vuelto_bs: number;
+  por_metodo_pago: PaymentMethodSummary[];
+}
+
+export interface InventoryReportItem extends ProductWithCalculatedPrices {
+  valor_venta_bs: number;
+  valor_venta_usd: number;
+  valor_costo_usd: number;
+}
+
+export interface InventoryReport {
+  tasa_bcv_vigente: number;
+  resumen: {
+    total_productos_activos: number;
+    total_unidades_stock: number;
+    productos_agotados: number;
+    productos_bajo_stock: number;
+    valor_inventario_venta_bs: number;
+    valor_inventario_venta_usd: number;
+    valor_inventario_costo_usd: number;
+  };
+  productos: InventoryReportItem[];
+  productos_por_reponer: InventoryReportItem[];
 }

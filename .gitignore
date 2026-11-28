@@ -1,0 +1,39 @@
+# Variables de entorno y secretos (NUNCA versionar)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.pem
+*.key
+
+# Dependencias Node.js
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Compilados y builds
+dist/
+build/
+backend/dist/
+frontend/dist/
+*.tsbuildinfo
+
+# Logs y reportes de pruebas
+logs/
+*.log
+npm-debug.log*
+coverage/
+.vitest/
+
+# Respaldos locales de MySQL
+*.sql.gz
+*.dump
+backups/
+
+# Editores y Sistema Operativo
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

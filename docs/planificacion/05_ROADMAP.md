@@ -1,0 +1,11 @@
+# 05 — Roadmap de Implementación: PuntoLocal VE
+
+| Hito | Fase de la Guía UNETI | Entregables Verificables | Dependencia | Criterio de Cierre |
+| :--- | :--- | :--- | :--- | :--- |
+| **Hito 0: Planificación y Maestro `.md`** | Fase 1 y Fase 2 | `docs/planificacion/01..05.md`, `PROJECT_SPEC.md`, `.env.example`, `.gitignore` y `README.md`. | Ninguna | Especificaciones coherentes entre sí y versionadas en Git. |
+| **Hito 1: Plan en Antigravity y BD MySQL** | Fase 3.1 | `docs/IMPLEMENTATION_PLAN.md` revisado y aprobado, estructura base `backend/`, `frontend/`, `database/migrations/` y `database/seeds/`. | Hito 0 | Migraciones y seeds ejecutados limpiamente en MySQL local. |
+| **Hito 2: Backend Núcleo y Catálogo** | Fase 3.2 | Auth JWT + RBAC (`ADMIN`/`CAJERO`), usuarios, tasa BCV con historial, categorías, productos (`BCV` / `FIJO_BS`) y alertas de stock. | Hito 1 | Endpoints probados con validaciones Zod y pruebas unitarias en verde. |
+| **Hito 3: Motor POS, Kardex y Reportes** | Fase 3.2 | `POST /api/v1/sales` atómico (`FOR UPDATE`), pagos mixtos, anulación con reintegro de stock, kardex y reportes diarios/inventario. | Hito 2 | Pruebas de integración pasando (venta mixta, bloqueo sin stock, anulación, RBAC). |
+| **Hito 4: Frontend React + Tailwind CSS Local** | Fase 3.3 | Login, Dashboard con alertas y tasa BCV, Inventario/Kardex, POS ágil, comprobante imprimible (`@media print`) y Reportes (**0 CDNs externos**). | Hito 3 | Todos los flujos integrados al Backend real y verificados sin internet. |
+| **Hito 5: Skill en Google Antigravity** | Fase 4 | Skill `.agent/skills/validador-pos-mysql/SKILL.md` probado en Google Antigravity. | Hito 4 | Invocación documentada del Skill con reporte de auditoría en verde. |
+| **Hito 6: Despliegue Dual, Docs y Demo** | Fase 3.4 y Fase 5 | Despliegue web público (HTTPS + MySQL nube), guía de arranque local offline, `DOCS_TECNICA.md`, `MANUAL_USUARIO.md` con capturas y guion de demo (5–10 min). | Hito 5 | URL pública operativa, prueba offline local confirmada y repositorio limpio en GitHub. |

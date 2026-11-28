@@ -1,0 +1,35 @@
+import { Category, PaymentMethod, PriceType, Product } from '../types/api';
+import { apiRequest } from './httpClient';
+
+export interface ProductPayload {
+  sku: string;
+  nombre: string;
+  descripcion?: string | null;
+  category_id: number;
+  tipo_precio: PriceType;
+  precio_usd: number | null;
+  precio_fijo_bs: number | null;
+  costo_usd: number;
+  stock_actual?: number;
+  stock_minimo: number;
+}
+
+export const catalogApi = {
+  listCategories: () => apiRequest<Category[]>('/categories'),
+  createCategory: (nombre: string) =>
+    apiRequest<Category>('/categories', { method: 'POST', body: { nombre } }),
+  listPaymentMethods: () => apiRequest<PaymentMethod[]>('/payment-methods'),
+  listProducts: (filters?: {
+    search?: string;
+    category_id?: number;
+    tipo_precio?: PriceType;
+    include_inactive?: boolean;
+  }) => apiRequest<Product[]>('/products', { query: filters }),
+  listAlerts: () => apiRequest<Product[]>('/products/alerts'),
+  createProduct: (payload: ProductPayload) =>
+    apiRequest<Product>('/products', { method: 'POST', body: payload }),
+  updateProduct: (id: number, payload: Omit<ProductPayload, 'stock_actual'>) =>
+    apiRequest<Product>(`/products/${id}`, { method: 'PUT', body: payload }),
+  updateProductStatus: (id: number, activo: boolean) =>
+    apiRequest<Product>(`/products/${id}/status`, { method: 'PATCH', body: { activo } }),
+};

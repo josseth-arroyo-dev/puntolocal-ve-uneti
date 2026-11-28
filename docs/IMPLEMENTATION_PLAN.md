@@ -381,12 +381,12 @@ APP_MODE=local npm start
 ```
 
 #### Criterios deterministas de aceptación (Hito 4)
-- [ ] `frontend` compila con `npm run build` generando `frontend/dist/` con Tailwind CSS, `@fontsource/inter` y `lucide-react` empaquetados localmente.
-- [ ] Escaneo de `frontend/index.html`, `frontend/src/` y `frontend/dist/` devuelve **0 referencias a CDNs externos**.
-- [ ] En `APP_MODE=local`, Express sirve `http://localhost:3000` (SPA + `/api/v1/*`) funcionando al 100% con internet desconectado.
-- [ ] Un usuario `CAJERO` solo ve y accede a POS, Consulta de Precios/Alertas, Historial de sus ventas y su Resumen diario (controles de `ADMIN` ocultos).
-- [ ] El comprobante interno (`SaleReceiptPrint.tsx`) muestra datos del comercio desde `.env`, tasa BCV congelada, desglose Bs/USD, pagos mixtos y se imprime/exporta a PDF limpiamente mediante `window.print()`.
-- [ ] Ninguna pantalla contiene datos quemados (mocks); todo proviene de MySQL vía API REST.
+- [x] `frontend` compila con `npm run build` generando `frontend/dist/` con Tailwind CSS, `@fontsource/inter` y `lucide-react` empaquetados localmente.
+- [x] Escaneo de `frontend/index.html`, `frontend/src/` y `frontend/dist/` devuelve **0 referencias a CDNs externos**.
+- [x] En `APP_MODE=local`, Express sirve `http://localhost:3000` (SPA + `/api/v1/*`) funcionando al 100% con internet desconectado.
+- [x] Un usuario `CAJERO` solo ve y accede a POS, Consulta de Precios/Alertas, Historial de sus ventas y su Resumen diario (controles de `ADMIN` ocultos).
+- [x] El comprobante interno (`SaleReceiptPrint.tsx`) muestra datos del comercio desde `.env`, tasa BCV congelada, desglose Bs/USD, pagos mixtos y se imprime/exporta a PDF limpiamente mediante `window.print()`.
+- [x] Ninguna pantalla contiene datos quemados (mocks); todo proviene de MySQL vía API REST.
 
 ---
 

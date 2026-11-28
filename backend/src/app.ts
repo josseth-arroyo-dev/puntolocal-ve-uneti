@@ -47,7 +47,7 @@ export function createApp(): Express {
 
   // En APP_MODE=local (y en despliegue contenedorizado si existe frontend/dist),
   // Express sirve el frontend compilado directamente sin requerir internet ni servidores extra.
-  const frontendDistDir = path.resolve(__dirname, '../../../frontend/dist');
+  const frontendDistDir = path.resolve(__dirname, '../../frontend/dist');
   const shouldServeFrontend =
     (env.APP_MODE === 'local' || env.NODE_ENV === 'production') &&
     fs.existsSync(path.join(frontendDistDir, 'index.html'));

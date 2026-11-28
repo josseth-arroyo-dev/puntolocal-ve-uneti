@@ -413,9 +413,9 @@ cd ../frontend && npm run lint && npm run build
 ```
 
 #### Criterios deterministas de aceptación (Hito 5)
-- [ ] Invocación completa y documentada de `.agent/skills/validador-pos-mysql/SKILL.md`.
-- [ ] Tabla Markdown de auditoría generada con `0` hallazgos `CRITICAL` y `0` hallazgos `MAJOR` pendientes (todos los rubros en estado `APROBADO`).
-- [ ] Evidencia archivada en `docs/AUDITORIA_SKILL_HITO5.md`.
+- [x] Invocación completa y documentada de `.agent/skills/validador-pos-mysql/SKILL.md`.
+- [x] Tabla Markdown de auditoría generada con `0` hallazgos `CRITICAL` y `0` hallazgos `MAJOR` pendientes (todos los rubros en estado `APROBADO`).
+- [x] Evidencia archivada en `docs/AUDITORIA_SKILL_HITO5.md`.
 
 ---
 

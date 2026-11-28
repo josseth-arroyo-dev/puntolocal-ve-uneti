@@ -74,7 +74,12 @@ Todos los endpoints viven bajo `/api/v1` y retornan el sobre JSON estándar (`ok
 | `validador-pos-mysql` | `.agent/skills/validador-pos-mysql/SKILL.md` | Audita cero CDNs (offline), secretos, SQL parametrizado, pruebas de reglas BCV/pagos mixtos y builds de frontend/backend. | `/validador-pos-mysql` o solicitando *"Audita el proyecto antes del despliegue"* |
 
 ### Evidencia de Ejecución del Skill
-*(Insertar aquí el reporte generado y capturas de invocación del Skill dentro de Google Antigravity durante el Hito 5).*
+- **Fecha de auditoría (Hito 5):** 28/11/2026 — Invocación `/validador-pos-mysql` en Google Antigravity.
+- **Reporte completo archivado:** [`docs/AUDITORIA_SKILL_HITO5.md`](./AUDITORIA_SKILL_HITO5.md).
+- **Resultado consolidado:** **APROBADO (`0 CRITICAL`, `0 MAJOR`, `0 MINOR`)**
+  - **Seguridad y Secretos:** `.env` excluido en `.gitignore`, `25/25` variables sincronizadas 1:1 con `.env.example`, `0` secretos hardcodeados y `100%` consultas parametrizadas (`?`) en los 8 repositorios MySQL.
+  - **Offline-First (0 CDNs):** `34` archivos auditados en `frontend/index.html`, `frontend/src/` y `frontend/dist/` con `0` referencias a CDNs externos (`tailwindcss`, `@fontsource/inter` y `lucide-react` locales).
+  - **Pruebas y Compilación Dual:** `9/9` suites (`30/30` tests `vitest` + `supertest`) en verde sobre `puntolocal_ve_test` (BD operativa `puntolocal_ve` intacta), `npm run lint` y `npm run build` sin errores en `backend/` y `frontend/`.
 
 ## 6. Guía de Despliegue (Demo Web Pública)
 - **URL Pública Desplegada:** *(Completar en Hito 6)*

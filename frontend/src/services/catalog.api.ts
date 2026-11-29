@@ -32,4 +32,11 @@ export const catalogApi = {
     apiRequest<Product>(`/products/${id}`, { method: 'PUT', body: payload }),
   updateProductStatus: (id: number, activo: boolean) =>
     apiRequest<Product>(`/products/${id}/status`, { method: 'PATCH', body: { activo } }),
+  uploadProductImage: (id: number, file: File) => {
+    const formData = new FormData();
+    formData.append('image', file);
+    return apiRequest<Product>(`/products/${id}/image`, { method: 'POST', body: formData });
+  },
+  deleteProductImage: (id: number) =>
+    apiRequest<Product>(`/products/${id}/image`, { method: 'DELETE' }),
 };

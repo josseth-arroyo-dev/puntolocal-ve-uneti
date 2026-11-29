@@ -1,4 +1,8 @@
 import { AppError } from '../middlewares/errorHandler';
+import {
+  deleteLocalProductImage,
+  saveProductImageToDisk,
+} from '../middlewares/upload.middleware';
 import { categoryRepository } from '../repositories/category.repository';
 import { exchangeRateRepository } from '../repositories/exchangeRate.repository';
 import { productRepository } from '../repositories/product.repository';
@@ -169,6 +173,56 @@ export const productService = {
     if (!updated) {
       throw new AppError(404, 'PRODUCTO_NO_ENCONTRADO', 'El producto solicitado no existe');
     }
+    return enrichProduct(updated, tasaBcv);
+  },
+
+  async uploadProductImage(
+    id: number,
+    file: Express.Multer.File,
+  ): Promise<ProductWithCalculatedPrices> {
+    const existing = await productRepository.findById(id);
+    if (!existing) {
+      throw new AppError(404, 'PRODUCTO_NO_ENCONTRADO', 'El producto solicitado no existe');
+    }
+
+    const tasaBcv = await getActiveBcvRateOrThrow();
+    const newImageUrl = saveProductImageToDisk(id, file);
+
+    try {
+      const updated = await productRepository.updateImageUrl(id, newImageUrl);
+      if (!updated) {
+        deleteLocalProductImage(newImageUrl);
+        throw new AppError(404, 'PRODUCTO_NO_ENCONTRADO', 'El producto solicitado no existe');
+      }
+
+      // Eliminar la imagen anterior del disco para evitar basura acumulada
+      if (existing.imagen_url && existing.imagen_url !== newImageUrl) {
+        deleteLocalProductImage(existing.imagen_url);
+      }
+
+      return enrichProduct(updated, tasaBcv);
+    } catch (err) {
+      deleteLocalProductImage(newImageUrl);
+      throw err;
+    }
+  },
+
+  async deleteProductImage(id: number): Promise<ProductWithCalculatedPrices> {
+    const existing = await productRepository.findById(id);
+    if (!existing) {
+      throw new AppError(404, 'PRODUCTO_NO_ENCONTRADO', 'El producto solicitado no existe');
+    }
+
+    const tasaBcv = await getActiveBcvRateOrThrow();
+    const updated = await productRepository.updateImageUrl(id, null);
+    if (!updated) {
+      throw new AppError(404, 'PRODUCTO_NO_ENCONTRADO', 'El producto solicitado no existe');
+    }
+
+    if (existing.imagen_url) {
+      deleteLocalProductImage(existing.imagen_url);
+    }
+
     return enrichProduct(updated, tasaBcv);
   },
 };

@@ -23,6 +23,27 @@ export function setStoredToken(token: string | null): void {
   }
 }
 
+/**
+ * Resuelve rutas locales relativas de imágenes (/uploads/products/...) manteniendo
+ * operación 100% offline tanto en modo local unificado (:3000) como con proxy Vite (:5173).
+ */
+export function resolveAssetUrl(relativePath: string | null | undefined): string | null {
+  if (!relativePath) return null;
+  if (relativePath.startsWith('blob:') || relativePath.startsWith('data:')) {
+    return relativePath;
+  }
+  const normalized = relativePath.startsWith('/') ? relativePath : `/${relativePath}`;
+  if (API_BASE_URL.startsWith('http://') || API_BASE_URL.startsWith('https://')) {
+    try {
+      const origin = new URL(API_BASE_URL).origin;
+      return `${origin}${normalized}`;
+    } catch {
+      return normalized;
+    }
+  }
+  return normalized;
+}
+
 export class ApiClientError extends Error {
   public readonly status: number;
   public readonly code: string;
@@ -71,7 +92,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     Accept: 'application/json',
   };
 
-  if (options.body !== undefined) {
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+
+  if (options.body !== undefined && !isFormData) {
     headers['Content-Type'] = 'application/json';
   }
 
@@ -87,7 +110,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     response = await fetch(buildUrl(path, options.query), {
       method: options.method ?? 'GET',
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body:
+        options.body === undefined
+          ? undefined
+          : isFormData
+            ? (options.body as FormData)
+            : JSON.stringify(options.body),
     });
   } catch {
     throw new ApiClientError(

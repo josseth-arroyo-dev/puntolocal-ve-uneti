@@ -7,6 +7,7 @@ interface ProductRow extends RowDataPacket {
   sku: string;
   nombre: string;
   descripcion: string | null;
+  imagen_url: string | null;
   category_id: number;
   categoria_nombre?: string;
   tipo_precio: PriceType;
@@ -58,6 +59,7 @@ function mapProduct(row: ProductRow): ProductRecord {
     sku: row.sku,
     nombre: row.nombre,
     descripcion: row.descripcion,
+    imagen_url: row.imagen_url ?? null,
     category_id: Number(row.category_id),
     ...(row.categoria_nombre ? { categoria_nombre: row.categoria_nombre } : {}),
     tipo_precio: row.tipo_precio,
@@ -100,7 +102,7 @@ export const productRepository = {
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const [rows] = await pool.execute<ProductRow[]>(
-      `SELECT p.id, p.sku, p.nombre, p.descripcion, p.category_id,
+      `SELECT p.id, p.sku, p.nombre, p.descripcion, p.imagen_url, p.category_id,
               c.nombre AS categoria_nombre, p.tipo_precio, p.precio_usd,
               p.precio_fijo_bs, p.costo_usd, p.stock_actual, p.stock_minimo,
               p.activo, p.created_at, p.updated_at
@@ -116,7 +118,7 @@ export const productRepository = {
 
   async findAlerts(): Promise<ProductRecord[]> {
     const [rows] = await pool.execute<ProductRow[]>(
-      `SELECT p.id, p.sku, p.nombre, p.descripcion, p.category_id,
+      `SELECT p.id, p.sku, p.nombre, p.descripcion, p.imagen_url, p.category_id,
               c.nombre AS categoria_nombre, p.tipo_precio, p.precio_usd,
               p.precio_fijo_bs, p.costo_usd, p.stock_actual, p.stock_minimo,
               p.activo, p.created_at, p.updated_at
@@ -130,7 +132,7 @@ export const productRepository = {
 
   async findById(id: number): Promise<ProductRecord | null> {
     const [rows] = await pool.execute<ProductRow[]>(
-      `SELECT p.id, p.sku, p.nombre, p.descripcion, p.category_id,
+      `SELECT p.id, p.sku, p.nombre, p.descripcion, p.imagen_url, p.category_id,
               c.nombre AS categoria_nombre, p.tipo_precio, p.precio_usd,
               p.precio_fijo_bs, p.costo_usd, p.stock_actual, p.stock_minimo,
               p.activo, p.created_at, p.updated_at
@@ -179,7 +181,7 @@ export const productRepository = {
       }
 
       const [rows] = await conn.execute<ProductRow[]>(
-        `SELECT p.id, p.sku, p.nombre, p.descripcion, p.category_id,
+        `SELECT p.id, p.sku, p.nombre, p.descripcion, p.imagen_url, p.category_id,
                 c.nombre AS categoria_nombre, p.tipo_precio, p.precio_usd,
                 p.precio_fijo_bs, p.costo_usd, p.stock_actual, p.stock_minimo,
                 p.activo, p.created_at, p.updated_at
@@ -232,6 +234,17 @@ export const productRepository = {
     const [result] = await pool.execute<ResultSetHeader>(
       `UPDATE products SET activo = ? WHERE id = ?`,
       [activo ? 1 : 0, id],
+    );
+    if (result.affectedRows === 0) {
+      return null;
+    }
+    return this.findById(id);
+  },
+
+  async updateImageUrl(id: number, imagenUrl: string | null): Promise<ProductRecord | null> {
+    const [result] = await pool.execute<ResultSetHeader>(
+      `UPDATE products SET imagen_url = ? WHERE id = ?`,
+      [imagenUrl, id],
     );
     if (result.affectedRows === 0) {
       return null;

@@ -17,7 +17,7 @@
 - `users`: id, nombre, username (UNIQUE), password_hash, rol (`ADMIN`|`CAJERO`), activo, timestamps.
 - `exchange_rates`: id, tasa_bs_por_usd (`DECIMAL(12,4)`), fuente, vigente, user_id (FK), created_at.
 - `categories`: id, nombre (UNIQUE), activo, created_at.
-- `products`: id, sku (UNIQUE), nombre, descripcion, category_id (FK), tipo_precio (`BCV`|`FIJO_BS`), precio_usd, precio_fijo_bs, costo_usd, stock_actual, stock_minimo, activo, timestamps.
+- `products`: id, sku (UNIQUE), nombre, descripcion, imagen_url (NULL, ruta local `/uploads/products/...`), category_id (FK), tipo_precio (`BCV`|`FIJO_BS`), precio_usd, precio_fijo_bs, costo_usd, stock_actual, stock_minimo, activo, timestamps.
 - `payment_methods`: id, codigo (UNIQUE), nombre, moneda (`VES`|`USD`), requiere_referencia, activo.
 - `sales`: id, numero_comprobante (UNIQUE), user_id (FK), cliente_nombre, cliente_documento, tasa_bcv_aplicada, total_bs, total_usd, vuelto_bs, estado (`COMPLETADA`|`ANULADA`), motivo_anulacion, anulada_por (FK), anulada_at, created_at.
 - `sale_items`: id, sale_id (FK), product_id (FK), producto_nombre_snapshot, tipo_precio_snapshot, cantidad, precio_unitario_bs, precio_unitario_usd, subtotal_bs, subtotal_usd.
@@ -38,6 +38,7 @@
 | GET/POST | `/api/v1/categories` | Listado y creación de categorías | GET: ambos / POST: `ADMIN` |
 | GET | `/api/v1/payment-methods` | Métodos de pago activos | Bearer (`ADMIN`, `CAJERO`) |
 | GET/POST/PUT/PATCH | `/api/v1/products` | Gestión de catálogo con precio `BCV`/`FIJO_BS` | GET: ambos / Escritura: `ADMIN` |
+| POST/DELETE | `/api/v1/products/:id/image` | Carga/reemplazo o eliminación de imagen local (`multer`, máx. 2 MB) | Bearer (`ADMIN`) |
 | GET | `/api/v1/products/alerts` | Productos con `stock_actual <= stock_minimo` | Bearer (`ADMIN`, `CAJERO`) |
 | GET/POST | `/api/v1/inventory/movements` | Entradas/ajustes y consulta de kardex | Bearer (`ADMIN`) |
 | POST/GET | `/api/v1/sales` y `/:id` | Venta atómica con pagos mixtos y comprobante | Bearer (`ADMIN`, `CAJERO`) |

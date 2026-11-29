@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { env } from './config/env';
 import { errorHandler } from './middlewares/errorHandler';
 import { notFoundHandler } from './middlewares/notFound';
+import { UPLOADS_ROOT_DIR } from './middlewares/upload.middleware';
 import { apiRouter } from './routes';
 
 export function createApp(): Express {
@@ -13,6 +14,7 @@ export function createApp(): Express {
 
   app.use(
     helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
       contentSecurityPolicy:
         env.APP_MODE === 'local'
           ? {
@@ -21,7 +23,7 @@ export function createApp(): Express {
                 scriptSrc: ["'self'"],
                 styleSrc: ["'self'", "'unsafe-inline'"],
                 fontSrc: ["'self'", 'data:'],
-                imgSrc: ["'self'", 'data:'],
+                imgSrc: ["'self'", 'data:', 'blob:'],
                 connectSrc: ["'self'"],
               },
             }
@@ -41,6 +43,9 @@ export function createApp(): Express {
   );
 
   app.use(express.json({ limit: '1mb' }));
+
+  // Servir imágenes locales de productos 100% offline
+  app.use('/uploads', express.static(UPLOADS_ROOT_DIR));
 
   app.use('/api/v1', apiRouter);
   app.use('/api', notFoundHandler);

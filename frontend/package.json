@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource/inter": "^5.1.1",
+    "@fontsource/jetbrains-mono": "^5.3.0",
     "lucide-react": "^0.469.0",
     "puntolocal-ve-uneti": "file:..",
     "react": "^18.3.1",

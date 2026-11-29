@@ -73,6 +73,7 @@ export interface ProductRecord {
   sku: string;
   nombre: string;
   descripcion: string | null;
+  imagen_url: string | null;
   category_id: number;
   categoria_nombre?: string;
   tipo_precio: PriceType;

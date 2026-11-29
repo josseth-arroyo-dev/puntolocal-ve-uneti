@@ -82,6 +82,8 @@ backend/src/
 | `POST` | `/api/v1/products` | Crear producto (`BCV` o `FIJO_BS`) | `ADMIN` | `201`, `400`, `409` |
 | `PUT` | `/api/v1/products/:id` | Editar producto, precio o stock mínimo | `ADMIN` | `200`, `400`, `404` |
 | `PATCH` | `/api/v1/products/:id/status` | Desactivar/reactivar producto | `ADMIN` | `200`, `404` |
+| `POST` | `/api/v1/products/:id/image` | Subir o reemplazar imagen local del producto (`multipart/form-data`, `JPG/PNG/WEBP`, máx. 2 MB; servida en `/uploads/products/`) | `ADMIN` | `200`, `400`, `404` |
+| `DELETE` | `/api/v1/products/:id/image` | Eliminar imagen local asociada al producto | `ADMIN` | `200`, `404` |
 | `POST` | `/api/v1/inventory/movements` | Registrar entrada o ajuste de inventario | `ADMIN` | `201`, `400` |
 | `GET` | `/api/v1/inventory/movements` | Consultar kardex con filtros | `ADMIN` | `200` |
 | `POST` | `/api/v1/sales` | Registrar venta atómica con pagos simples o mixtos | `ADMIN`, `CAJERO` | `201`, `400`, `409` |

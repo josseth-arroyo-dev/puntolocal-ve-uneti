@@ -58,4 +58,24 @@ export const productController = {
       next(err);
     }
   },
+
+  async uploadImage(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const id = Number(req.params.id);
+      const product = await productService.uploadProductImage(id, req.file!);
+      sendSuccess(res, product, 'Imagen del producto guardada correctamente', 200);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async deleteImage(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const id = Number(req.params.id);
+      const product = await productService.deleteProductImage(id);
+      sendSuccess(res, product, 'Imagen del producto eliminada correctamente', 200);
+    } catch (err) {
+      next(err);
+    }
+  },
 };

@@ -31,6 +31,10 @@ coverage/
 *.dump
 backups/
 
+# Imágenes locales de productos (se conserva la carpeta con .gitkeep)
+backend/uploads/products/*
+!backend/uploads/products/.gitkeep
+
 # Editores y Sistema Operativo
 .DS_Store
 Thumbs.db

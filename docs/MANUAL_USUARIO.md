@@ -39,15 +39,15 @@ La barra superior muestra siempre la **Tasa BCV vigente**, el modo de operación
 
 ---
 
-### 3.2 Gestión de Catálogo y Precios Híbridos (`Catálogo y Precios`)
+### 3.2 Gestión de Catálogo, Imágenes Locales y Precios Híbridos (`Catálogo y Precios`)
 1. Entra a **Catálogo y Precios** en el menú lateral.
-2. Usa el buscador por SKU/nombre y los filtros por categoría o tipo de precio (**Solo BCV** / **Solo Fijo Bs**).
+2. Usa el buscador por SKU/nombre, los filtros por categoría o tipo de precio (**Solo BCV** / **Solo Fijo Bs**) y el **conmutador de vista (`Tarjetas` / `Lista`)** para visualizar el catálogo con miniaturas locales y precios alineados.
 3. *(Solo `ADMIN`)* Para añadir una categoría, escríbela en **Nueva categoría...** y pulsa **Crear**.
-4. *(Solo `ADMIN`)* Para crear un artículo, haz clic en **Nuevo Producto** (se despliega el formulario inline superior sin ventanas emergentes):
-   - Completa **SKU**, **Nombre**, **Categoría**, **Costo Referencial ($ USD)**, **Stock Inicial** (si es mayor a `0`, genera automáticamente una `ENTRADA` en el Kardex) y **Stock Mínimo**.
-   - En **Regla de Precio**, elige **Indexado a Tasa BCV (USD → Bs.)** o **Precio Fijo en Bolívares (Bs.)**.
-   - Presiona **Crear Producto**.
-5. *(Solo `ADMIN`)* Usa **Editar** para actualizar precios o stock mínimo, o **Desactivar / Activar** para controlar la disponibilidad sin borrar el historial.
+4. *(Solo `ADMIN`)* Para crear o editar un artículo, haz clic en **Nuevo Producto** (o **Editar** en cualquier producto) para abrir el formulario estructurado en 2 columnas:
+   - **Columna izquierda (Imagen local 100% offline):** pulsa **Seleccionar imagen** o **Cambiar foto** para cargar una fotografía en formato `JPG`, `PNG` o `WEBP` (máx. `2 MB`) con vista previa inmediata, o **Quitar foto** para eliminar la imagen asociada del disco y la base de datos. Al crear un producto nuevo con imagen seleccionada, se guarda el producto y se sube la imagen automáticamente.
+   - **Columna derecha:** completa **1. Identificación** (SKU, Categoría, Nombre), **2. Regla de Precio** (**Indexado a Tasa BCV** o **Precio Fijo en Bolívares**, con **vista previa en tiempo real** del precio calculado en `Bs.` y `$ USD`) y **3. Inventario y Descripción** (Costo ref. USD, Stock Inicial —si es `> 0` registra una `ENTRADA` en Kardex—, Stock Mínimo y Descripción).
+   - Presiona **Crear Producto** o **Guardar Cambios**.
+5. *(Solo `ADMIN`)* Usa **Desactivar / Activar** para controlar la disponibilidad de un artículo sin borrar su historial.
 
 ---
 
@@ -60,15 +60,15 @@ La barra superior muestra siempre la **Tasa BCV vigente**, el modo de operación
 ---
 
 ### 3.4 Cobro en Mostrador con Pagos Simples o Mixtos (`Punto de Venta`)
-1. Abre **Punto de Venta** (`POS`).
-2. Busca los artículos por SKU o nombre (o filtra por categoría) y haz clic en cada tarjeta para añadirlos al **Carrito de Compra**. Cada artículo muestra su precio en **Bs.**, **$ USD**, etiqueta **`BCV` / `Fijo Bs`** y stock disponible.
-3. Ajusta cantidades con `+` / `-` (el sistema bloquea superar el stock disponible) y verifica el **Total en Bolívares** y **Total Referencial USD**.
-4. Opcionalmente ingresa el nombre y **Cédula / RIF** del cliente (por defecto `Consumidor Final`).
-5. En **Métodos de Pago (Simple o Mixto)**:
-   - Selecciona el método (`Efectivo Bs`, `Pago Móvil`, `Punto de Venta`, `Divisa USD`, `Zelle`, `Transferencia Bs`), ingresa el monto y la referencia si aplica.
-   - Haz clic en **+ Agregar pago** para combinar varios métodos en `VES` y `USD` en la misma compra (puedes usar **Completar saldo** para calcular el monto exacto restante).
-   - Verifica el **Total abonado (Bs.)** y el **Vuelto en Bs.** en tiempo real.
-6. Presiona **Confirmar Venta y Emitir Comprobante**.
+1. Abre **Punto de Venta** (`POS`). Puedes alternar entre vista **Tarjetas** y vista **Lista**, filtrar mediante chips de categoría o presionar **`F4`** para enfocar el buscador por SKU/nombre.
+2. Haz clic en **`+`** en cada artículo para añadirlo al **Carrito de Compra** (panel derecho compacto con foto miniatura, precio c/u, controles `-` / `+` y total en **Bs.** / **$ USD**).
+3. Pulsa **Procesar Pago (F2)** (o la tecla **`F2`**) para abrir el modal **PROCESAR PAGO**.
+4. Opcionalmente edita el nombre del **Cliente** (por defecto `Consumidor Final`) y su **Cédula / RIF**.
+5. En **MÉTODOS DE PAGO** (cada nuevo pago aparece siempre arriba en la lista):
+   - Selecciona el método (`Efectivo Bs`, `Pago Móvil`, `Punto de Venta`, `Divisa USD`, `Zelle`, `Transferencia Bs`), ingresa el monto (o usa **Completar saldo**), revisa el equivalente calculado en la otra moneda y escribe la referencia si aplica.
+   - Pulsa el botón de **check (`✓`)** (o `Enter`) para aceptar y compactar ese pago en una fila confirmada (puedes editarlo con el ícono de lápiz o eliminarlo con la papelera).
+   - Si el cliente combina varios métodos (`VES` + `USD`), pulsa **`+ Agregar pago`** y repite el paso hasta que el **Restante** llegue a `Bs. 0,00` (el sistema calculará automáticamente el **Cambio / Vuelto** si existe excedente).
+6. Haz clic en **CONFIRMAR VENTA** para registrar la transacción atómica y abrir el comprobante imprimible.
 
 ![Punto de Venta con Carrito y Pago Mixto](./capturas/03-pos-pago-mixto.png)
 

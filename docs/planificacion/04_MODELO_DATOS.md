@@ -58,6 +58,7 @@ payment_methods (1) ─< (N) sale_payments
 | `sku` | `VARCHAR(50)` | `NOT NULL, UNIQUE` | Código interno o código de barras |
 | `nombre` | `VARCHAR(160)` | `NOT NULL` | Nombre del artículo |
 | `descripcion` | `VARCHAR(255)` | `NULL` | Detalle adicional opcional |
+| `imagen_url` | `VARCHAR(255)` | `NULL` | Ruta relativa local (`/uploads/products/<archivo>`) |
 | `category_id` | `BIGINT UNSIGNED` | `NOT NULL, FK -> categories(id)` | Categoría del producto |
 | `tipo_precio` | `ENUM('BCV','FIJO_BS')` | `NOT NULL, DEFAULT 'BCV'` | Regla de precio aplicable |
 | `precio_usd` | `DECIMAL(12,2)` | `NULL` | Requerido si `tipo_precio = 'BCV'` |

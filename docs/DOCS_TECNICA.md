@@ -13,19 +13,20 @@
 ```text
 [ MODO LOCAL OFFLINE (APP_MODE=local) — PC del Comercio sin Internet ]
 Navegador Chrome/Edge (http://localhost:3000)
-   ├── SPA React + Tailwind CSS + @fontsource/inter locales (frontend/dist, 0 CDNs)
+   ├── SPA React + Tailwind CSS + @fontsource/inter + @fontsource/jetbrains-mono locales (frontend/dist, 0 CDNs)
+   ├── Imágenes locales de productos (/uploads/products/* servidas por Express)
    └── API REST (/api/v1/*) ──► Express + TypeScript (backend/dist) ──► MySQL/MariaDB Local (127.0.0.1:3306)
 
 [ MODO DEMO WEB (APP_MODE=demo) — Contenedor HTTPS en la Nube ]
 Navegador Usuario (https://<URL_DEMO_PUBLICA>)
    └── Contenedor Docker Multi-Stage (Google Cloud Run / equivalente)
-          ├── SPA compilado (frontend/dist) servido por Express en el mismo origen
+          ├── SPA compilado (frontend/dist) + /uploads servidos por Express en el mismo origen
           └── API REST (/api/v1/*) ──► MySQL Gestionado en Nube (TLS/SSL: DB_SSL=true)
 ```
 
 ### Arquitectura Modular
-- **Backend (`backend/src/`):** `config/` (Zod `.env` + pool `mysql2/promise`) → `middlewares/` (`auth`, `rbac`, `validate`, `errorHandler`, `notFound`) → `routes/` → `controllers/` → `services/` → `repositories/` (100% SQL parametrizado `?` + transacciones `InnoDB` `SELECT ... FOR UPDATE`) → `utils/` (`pricing`, `saleCalculations`, `logger`, `response`).
-- **Frontend (`frontend/src/`):** `types/` → `services/` (`httpClient` con Bearer JWT y fallback dual `/api/v1`) → `context/` (`AuthContext` + `useAuth`) → `components/` (`AppLayout`, `ProtectedRoute`, `SaleReceiptPrint`, badges/banners) → `pages/` (8 vistas reales sin mocks y sin modales anidados).
+- **Backend (`backend/src/`):** `config/` (Zod `.env` + pool `mysql2/promise`) → `middlewares/` (`auth`, `rbac`, `validate`, `upload` con `multer`, `errorHandler`, `notFound`) → `routes/` → `controllers/` → `services/` → `repositories/` (100% SQL parametrizado `?` + transacciones `InnoDB` `SELECT ... FOR UPDATE`) → `utils/` (`pricing`, `saleCalculations`, `logger`, `response`).
+- **Frontend (`frontend/src/`):** `types/` → `services/` (`httpClient` con Bearer JWT, `FormData`, `resolveAssetUrl` y fallback dual `/api/v1`) → `context/` (`AuthContext` + `useAuth`) → `components/` (`AppLayout`, `ProtectedRoute`, `ProcessPaymentModal`, `SaleReceiptPrint`, `ProductThumbnail`, badges/banners) → `pages/` (8 vistas reales sin mocks y sin modales anidados). Tipografía local empaquetada con `@fontsource/inter` y `@fontsource/jetbrains-mono` + alineación `tabular-nums`.
 
 ---
 
@@ -72,12 +73,12 @@ Navegador Usuario (https://<URL_DEMO_PUBLICA>)
 
 ## 3. Modelo de Datos Relacional (MySQL `InnoDB`)
 
-El esquema versionado en [`database/migrations/001_initial_schema.sql`](../database/migrations/001_initial_schema.sql) y [`002_indexes.sql`](../database/migrations/002_indexes.sql) consta de **9 tablas operativas** (`utf8mb4_unicode_ci`, claves foráneas `ON UPDATE RESTRICT ON DELETE RESTRICT` y restricciones `CHECK`) más la tabla de control `schema_migrations`:
+El esquema versionado en [`database/migrations/001_initial_schema.sql`](../database/migrations/001_initial_schema.sql), [`002_indexes.sql`](../database/migrations/002_indexes.sql) y [`003_add_product_image.sql`](../database/migrations/003_add_product_image.sql) consta de **9 tablas operativas** (`utf8mb4_unicode_ci`, claves foráneas `ON UPDATE RESTRICT ON DELETE RESTRICT` y restricciones `CHECK`) más la tabla de control `schema_migrations`:
 
 1. `users`: credenciales `bcryptjs`, rol (`ADMIN` | `CAJERO`) y soft-disable (`activo`).
 2. `exchange_rates`: historial auditable de tasa BCV (`DECIMAL(12,4)`) con bandera `vigente`.
 3. `categories`: categorías activas del catálogo.
-4. `products`: artículos con `sku` único, `tipo_precio` (`BCV` | `FIJO_BS`), `precio_usd`, `precio_fijo_bs`, `costo_usd`, `stock_actual >= 0`, `stock_minimo >= 0`.
+4. `products`: artículos con `sku` único, `imagen_url` (`VARCHAR(255) NULL`, ruta relativa local `/uploads/products/<archivo>` añadida en migración idempotente `003_add_product_image.sql`), `tipo_precio` (`BCV` | `FIJO_BS`), `precio_usd`, `precio_fijo_bs`, `costo_usd`, `stock_actual >= 0`, `stock_minimo >= 0`.
 5. `payment_methods`: 6 métodos estándar (`EFECTIVO_BS`, `PAGO_MOVIL`, `PUNTO_VENTA`, `DIVISA_USD`, `ZELLE`, `TRANSFERENCIA_BS`).
 6. `sales`: cabecera con `numero_comprobante` único (`NV-YYYY-000001`), `tasa_bcv_aplicada` congelada, totales Bs/USD, `vuelto_bs`, `estado` (`COMPLETADA` | `ANULADA`) y trazabilidad de anulación.
 7. `sale_items`: snapshot inmutable de nombre, regla de precio y precios unitarios/subtotales al instante de venta.
@@ -99,7 +100,7 @@ El esquema versionado en [`database/migrations/001_initial_schema.sql`](../datab
 
 Todas las respuestas siguen el sobre JSON estándar `{ "ok": true, "message": "...", "data": ... }` o `{ "ok": false, "error": { "code": "...", "message": "...", "details": [] } }`.
 
-### 4.1 Tabla de Endpoints (25 Rutas Implementadas)
+### 4.1 Tabla de Endpoints (27 Rutas Implementadas)
 
 | Módulo | Método | Endpoint | Roles | Notas de implementación |
 | :--- | :--- | :--- | :--- | :--- |
@@ -115,11 +116,13 @@ Todas las respuestas siguen el sobre JSON estándar `{ "ok": true, "message": ".
 | Categorías | `GET` | `/api/v1/categories` | `ADMIN`, `CAJERO` | Lista categorías activas. |
 | Categorías | `POST` | `/api/v1/categories` | `ADMIN` | Crea categoría (`409` si nombre duplicado). |
 | Pagos | `GET` | `/api/v1/payment-methods` | `ADMIN`, `CAJERO` | Lista los 6 métodos de pago activos. |
-| Productos | `GET` | `/api/v1/products` | `ADMIN`, `CAJERO` | Filtros `search`, `category_id`, `tipo_precio`, `include_inactive`; incluye `precio_bs`, `precio_usd_referencia` y `nivel_alerta`. |
+| Productos | `GET` | `/api/v1/products` | `ADMIN`, `CAJERO` | Filtros `search`, `category_id`, `tipo_precio`, `include_inactive`; incluye `imagen_url`, `precio_bs`, `precio_usd_referencia` y `nivel_alerta`. |
 | Productos | `GET` | `/api/v1/products/alerts` | `ADMIN`, `CAJERO` | Productos activos con `stock_actual <= stock_minimo` (`AGOTADO` / `BAJO_STOCK`). |
 | Productos | `POST` | `/api/v1/products` | `ADMIN` | Crea `BCV` o `FIJO_BS`; si `stock_actual > 0`, registra `ENTRADA` inicial en kardex dentro de la misma transacción. |
 | Productos | `PUT` | `/api/v1/products/:id` | `ADMIN` | Edita metadatos, regla de precio y `stock_minimo` sin alterar `stock_actual`. |
 | Productos | `PATCH` | `/api/v1/products/:id/status` | `ADMIN` | Soft delete / reactivación (`activo`). |
+| Productos | `POST` | `/api/v1/products/:id/image` | `ADMIN` | Sube o reemplaza imagen local (`multipart/form-data`, campo `image`) vía `multer` con validación estricta de MIME + *magic bytes* (`JPG/PNG/WEBP`, máx. `2 MB`), almacenamiento en `backend/uploads/products/`, limpieza automática del archivo anterior y servicio estático en `/uploads`. |
+| Productos | `DELETE` | `/api/v1/products/:id/image` | `ADMIN` | Elimina la imagen local del disco y limpia `products.imagen_url = NULL`. |
 | Inventario | `POST` | `/api/v1/inventory/movements` | `ADMIN` | Registra `ENTRADA` o `AJUSTE` con `SELECT ... FOR UPDATE`; bloquea `stock_nuevo < 0` (`400`). |
 | Inventario | `GET` | `/api/v1/inventory/movements` | `ADMIN` | Kardex filtrable por `product_id`, `tipo`, `fecha_inicio`, `fecha_fin`. |
 | Ventas POS | `POST` | `/api/v1/sales` | `ADMIN`, `CAJERO` | Transacción ACID con `FOR UPDATE`, consolidación de ítems, pagos mixtos `VES`+`USD`, correlativo `NV-YYYY-000001`, kardex y bloque `comercio` desde `.env`. |
@@ -278,12 +281,12 @@ Todas las respuestas siguen el sobre JSON estándar `{ "ok": true, "message": ".
 | `validador-pos-mysql` | `.agent/skills/validador-pos-mysql/SKILL.md` | Audita cero CDNs (offline), secretos, SQL parametrizado, pruebas de reglas BCV/pagos mixtos y builds de frontend/backend. | `/validador-pos-mysql` o solicitando *"Audita el proyecto antes del despliegue"* |
 
 ### Evidencia de Ejecución del Skill
-- **Fecha de auditoría (Hito 5):** 28/11/2026 — Invocación `/validador-pos-mysql` en Google Antigravity.
+- **Última auditoría final (pre-GitHub / pre-deploy):** 29/11/2026 — Invocación `/validador-pos-mysql` en Google Antigravity sobre el estado completo (incluyendo `003_add_product_image.sql`, carga local `multer`, `@fontsource/jetbrains-mono` y `ProcessPaymentModal.tsx`).
 - **Reporte completo archivado:** [`docs/AUDITORIA_SKILL_HITO5.md`](./AUDITORIA_SKILL_HITO5.md).
 - **Resultado consolidado:** **APROBADO (`0 CRITICAL`, `0 MAJOR`, `0 MINOR`)**
-  - **Seguridad y Secretos:** `.env` excluido en `.gitignore` y verificado con `git ls-files .env` vacío, `25/25` variables sincronizadas 1:1 con `.env.example`, `0` secretos hardcodeados y `100%` consultas parametrizadas (`?`) en los 8 repositorios MySQL.
-  - **Offline-First (0 CDNs):** `34` archivos auditados en `frontend/index.html`, `frontend/src/` y `frontend/dist/` con `0` referencias a CDNs externos (`tailwindcss`, `@fontsource/inter` y `lucide-react` locales).
-  - **Pruebas y Compilación Dual:** `9/9` suites (`30/30` tests `vitest` + `supertest`) en verde sobre `puntolocal_ve_test` (BD operativa `puntolocal_ve` intacta), `npm run lint` y `npm run build` sin errores en `backend/` y `frontend/`.
+  - **Seguridad y Secretos:** `.env` excluido en `.gitignore` y verificado con `git ls-files .env` vacío (`backend/uploads/products/*` excluido con `.gitkeep`), `25/25` variables sincronizadas 1:1 con `.env.example`, `0` secretos hardcodeados y `100%` consultas parametrizadas (`?`) en los 8 repositorios MySQL.
+  - **Offline-First (0 CDNs):** `36` archivos auditados en `frontend/index.html`, `frontend/src/` (incluyendo `ProcessPaymentModal.tsx`) y `frontend/dist/` con `0` referencias a CDNs externos (`tailwindcss`, `@fontsource/inter`, `@fontsource/jetbrains-mono` y `lucide-react` locales) y `0` placeholders `null`.
+  - **Pruebas y Compilación Dual:** `10/10` suites (`33/33` tests `vitest` + `supertest`, incluyendo `product-images.test.ts`) en verde sobre `puntolocal_ve_test` (BD operativa `puntolocal_ve` intacta), `npm run lint` y `npm run build` sin errores en `backend/` y `frontend/`.
 
 ---
 

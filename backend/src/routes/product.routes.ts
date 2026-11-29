@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { productController } from '../controllers/product.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { authorize } from '../middlewares/rbac.middleware';
+import { uploadProductImageMiddleware } from '../middlewares/upload.middleware';
 import { validate } from '../middlewares/validate.middleware';
 import {
   createProductSchema,
@@ -41,4 +42,17 @@ productRouter.patch(
   authorize('ADMIN'),
   validate({ params: idParamSchema, body: updateProductStatusSchema }),
   productController.updateStatus,
+);
+productRouter.post(
+  '/:id/image',
+  authorize('ADMIN'),
+  validate({ params: idParamSchema }),
+  uploadProductImageMiddleware,
+  productController.uploadImage,
+);
+productRouter.delete(
+  '/:id/image',
+  authorize('ADMIN'),
+  validate({ params: idParamSchema }),
+  productController.deleteImage,
 );

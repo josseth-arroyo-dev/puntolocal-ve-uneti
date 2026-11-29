@@ -36,7 +36,7 @@ COPY --from=backend-builder /app/backend/dist ./backend/dist
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 COPY database ./database
 
-RUN chown -R node:node /app
+RUN mkdir -p /app/backend/uploads/products && chown -R node:node /app
 USER node
 
 EXPOSE 8080

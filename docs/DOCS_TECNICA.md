@@ -25,8 +25,8 @@ Navegador Usuario (https://<URL_DEMO_PUBLICA>)
 ```
 
 ### Arquitectura Modular
-- **Backend (`backend/src/`):** `config/` (Zod `.env` + pool `mysql2/promise`) → `middlewares/` (`auth`, `rbac`, `validate`, `upload` con `multer`, `errorHandler`, `notFound`) → `routes/` → `controllers/` → `services/` → `repositories/` (100% SQL parametrizado `?` + transacciones `InnoDB` `SELECT ... FOR UPDATE`) → `utils/` (`pricing`, `saleCalculations`, `logger`, `response`).
-- **Frontend (`frontend/src/`):** `types/` → `services/` (`httpClient` con Bearer JWT, `FormData`, `resolveAssetUrl` y fallback dual `/api/v1`) → `context/` (`AuthContext` + `useAuth`) → `components/` (`AppLayout`, `ProtectedRoute`, `ProcessPaymentModal`, `SaleReceiptPrint`, `ProductThumbnail`, badges/banners) → `pages/` (8 vistas reales sin mocks y sin modales anidados). Tipografía local empaquetada con `@fontsource/inter` y `@fontsource/jetbrains-mono` + alineación `tabular-nums`.
+- **Backend (`backend/src/`):** `config/` (Zod `.env` con 28 variables + pool `mysql2/promise`) → `middlewares/` (`auth`, `rbac`, `validate`, `upload` con `multer`, `errorHandler`, `notFound`) → `routes/` → `controllers/` → `services/` (incluyendo `exchangeRateSync.service.ts` con sincronización `ve.dolarapi.com` y scheduler `09:00`/`13:00` `America/Caracas` tolerante a modo offline) → `repositories/` (100% SQL parametrizado `?` + transacciones `InnoDB` `SELECT ... FOR UPDATE`) → `utils/` (`pricing`, `saleCalculations`, `logger`, `response`).
+- **Frontend (`frontend/src/`):** `types/` → `services/` (`httpClient` con Bearer JWT, `FormData`, `resolveAssetUrl` y fallback dual `/api/v1`) → `context/` (`AuthContext` + `useAuth`) → `components/` (`AppLayout` en viewport unificado `lg:h-screen lg:overflow-hidden` con desbloqueo `@media print`, `ProtectedRoute`, `ProcessPaymentModal`, `SaleReceiptPrint`, `ProductThumbnail`, `ImagePreviewModal`, `SearchableSelect`, `useTableSort`/`SortableHeader`, `ProductFormModal`, `CategoryFormModal`, `UserFormModal`, badges/banners) → `pages/` (8 vistas reales sin mocks y sin modales anidados). Tipografía local empaquetada con `@fontsource/inter` y `@fontsource/jetbrains-mono` + alineación `tabular-nums`.
 
 ---
 
@@ -73,10 +73,10 @@ Navegador Usuario (https://<URL_DEMO_PUBLICA>)
 
 ## 3. Modelo de Datos Relacional (MySQL `InnoDB`)
 
-El esquema versionado en [`database/migrations/001_initial_schema.sql`](../database/migrations/001_initial_schema.sql), [`002_indexes.sql`](../database/migrations/002_indexes.sql) y [`003_add_product_image.sql`](../database/migrations/003_add_product_image.sql) consta de **9 tablas operativas** (`utf8mb4_unicode_ci`, claves foráneas `ON UPDATE RESTRICT ON DELETE RESTRICT` y restricciones `CHECK`) más la tabla de control `schema_migrations`:
+El esquema versionado en [`database/migrations/001_initial_schema.sql`](../database/migrations/001_initial_schema.sql), [`002_indexes.sql`](../database/migrations/002_indexes.sql), [`003_add_product_image.sql`](../database/migrations/003_add_product_image.sql) y [`004_exchange_rate_sync_and_updates.sql`](../database/migrations/004_exchange_rate_sync_and_updates.sql) consta de **9 tablas operativas** (`utf8mb4_unicode_ci`, claves foráneas `ON UPDATE RESTRICT ON DELETE RESTRICT` y restricciones `CHECK`) más la tabla de control `schema_migrations`:
 
 1. `users`: credenciales `bcryptjs`, rol (`ADMIN` | `CAJERO`) y soft-disable (`activo`).
-2. `exchange_rates`: historial auditable de tasa BCV (`DECIMAL(12,4)`) con bandera `vigente`.
+2. `exchange_rates`: historial auditable de tasa BCV (`DECIMAL(12,4)`) con bandera `vigente`, `user_id BIGINT UNSIGNED NULL` (para distinguir registros automáticos del sistema), `fuente` estandarizada (`BCV_API` | `BCV_MANUAL`) y `fecha_referencia DATE NULL` en zona horaria Venezuela (`America/Caracas`, migración `004`).
 3. `categories`: categorías activas del catálogo.
 4. `products`: artículos con `sku` único, `imagen_url` (`VARCHAR(255) NULL`, ruta relativa local `/uploads/products/<archivo>` añadida en migración idempotente `003_add_product_image.sql`), `tipo_precio` (`BCV` | `FIJO_BS`), `precio_usd`, `precio_fijo_bs`, `costo_usd`, `stock_actual >= 0`, `stock_minimo >= 0`.
 5. `payment_methods`: 6 métodos estándar (`EFECTIVO_BS`, `PAGO_MOVIL`, `PUNTO_VENTA`, `DIVISA_USD`, `ZELLE`, `TRANSFERENCIA_BS`).
@@ -100,7 +100,7 @@ El esquema versionado en [`database/migrations/001_initial_schema.sql`](../datab
 
 Todas las respuestas siguen el sobre JSON estándar `{ "ok": true, "message": "...", "data": ... }` o `{ "ok": false, "error": { "code": "...", "message": "...", "details": [] } }`.
 
-### 4.1 Tabla de Endpoints (27 Rutas Implementadas)
+### 4.1 Tabla de Endpoints (31 Rutas Implementadas)
 
 | Módulo | Método | Endpoint | Roles | Notas de implementación |
 | :--- | :--- | :--- | :--- | :--- |
@@ -109,12 +109,16 @@ Todas las respuestas siguen el sobre JSON estándar `{ "ok": true, "message": ".
 | Auth | `GET` | `/api/v1/auth/me` | `ADMIN`, `CAJERO` | Revalida usuario activo en MySQL en cada solicitud. |
 | Usuarios | `GET` | `/api/v1/users` | `ADMIN` | Lista usuarios sin exponer `password_hash`. |
 | Usuarios | `POST` | `/api/v1/users` | `ADMIN` | Crea `ADMIN` o `CAJERO` (`409` si username duplicado). |
+| Usuarios | `PUT` | `/api/v1/users/:id` | `ADMIN` | Edita `nombre`, `username`, `rol` y opcionalmente `password`; bloquea auto-degradación de rol (`400`) y duplicados (`409`). |
 | Usuarios | `PATCH` | `/api/v1/users/:id/status` | `ADMIN` | Activa/desactiva; bloquea auto-desactivación (`400`). |
-| Tasa BCV | `GET` | `/api/v1/exchange-rates/current` | `ADMIN`, `CAJERO` | Retorna la tasa con `vigente = 1`. |
-| Tasa BCV | `GET` | `/api/v1/exchange-rates` | `ADMIN`, `CAJERO` | Historial ordenado descendente (`?limit=50`). |
-| Tasa BCV | `POST` | `/api/v1/exchange-rates` | `ADMIN` | Transacción atómica: desmarca tasa anterior e inserta nueva. |
-| Categorías | `GET` | `/api/v1/categories` | `ADMIN`, `CAJERO` | Lista categorías activas. |
+| Tasa BCV | `GET` | `/api/v1/exchange-rates/current` | `ADMIN`, `CAJERO` | Retorna la tasa con `vigente = 1`, `origen_tipo` (`API_EXTERNA` \| `MANUAL`), `fecha_referencia`, `fecha_hoy_ve` y `esta_desactualizada`. |
+| Tasa BCV | `GET` | `/api/v1/exchange-rates` | `ADMIN`, `CAJERO` | Historial ordenado descendente (`?limit=50`) con origen y fecha de referencia. |
+| Tasa BCV | `POST` | `/api/v1/exchange-rates` | `ADMIN` | Transacción atómica manual (`BCV_MANUAL`): desmarca tasa anterior e inserta nueva con `fecha_referencia` de hoy VE. |
+| Tasa BCV | `POST` | `/api/v1/exchange-rates/sync` | `ADMIN` | Sincroniza contra `BCV_API_URL` (`https://ve.dolarapi.com/v1/dolares/oficial`) con timeout `BCV_SYNC_TIMEOUT_MS`; tolera corte offline conservando la última tasa local. Complementado con scheduler automático `09:00` y `13:00` (`America/Caracas`). |
+| Categorías | `GET` | `/api/v1/categories` | `ADMIN`, `CAJERO` | Lista categorías con `total_productos`; acepta `?include_inactive=true`. |
 | Categorías | `POST` | `/api/v1/categories` | `ADMIN` | Crea categoría (`409` si nombre duplicado). |
+| Categorías | `PUT` | `/api/v1/categories/:id` | `ADMIN` | Renombra categoría verificando unicidad (`409`). |
+| Categorías | `PATCH` | `/api/v1/categories/:id/status` | `ADMIN` | Activa o desactiva categoría (`activo`). |
 | Pagos | `GET` | `/api/v1/payment-methods` | `ADMIN`, `CAJERO` | Lista los 6 métodos de pago activos. |
 | Productos | `GET` | `/api/v1/products` | `ADMIN`, `CAJERO` | Filtros `search`, `category_id`, `tipo_precio`, `include_inactive`; incluye `imagen_url`, `precio_bs`, `precio_usd_referencia` y `nivel_alerta`. |
 | Productos | `GET` | `/api/v1/products/alerts` | `ADMIN`, `CAJERO` | Productos activos con `stock_actual <= stock_minimo` (`AGOTADO` / `BAJO_STOCK`). |
@@ -129,7 +133,7 @@ Todas las respuestas siguen el sobre JSON estándar `{ "ok": true, "message": ".
 | Ventas POS | `GET` | `/api/v1/sales` | `ADMIN`, `CAJERO` | `CAJERO` se filtra automáticamente a sus propias ventas (`user_id = req.user.id`). |
 | Ventas POS | `GET` | `/api/v1/sales/:id` | `ADMIN`, `CAJERO` | Detalle completo + bloque `comercio`; `403` si `CAJERO` consulta venta ajena. |
 | Ventas POS | `POST` | `/api/v1/sales/:id/cancel` | `ADMIN` | Anulación atómica con motivo obligatorio, reintegro de stock + `ANULACION_VENTA` (`409` en doble anulación). |
-| Reportes | `GET` | `/api/v1/reports/daily-summary` | `ADMIN`, `CAJERO` | Cierre por fecha/rango sumando solo ventas `COMPLETADA` y agrupando por método de pago (scoped a `user_id` para `CAJERO`). |
+| Reportes | `GET` | `/api/v1/reports/daily-summary` | `ADMIN`, `CAJERO` | Cierre por fecha/rango sumando solo ventas `COMPLETADA`, agrupando por método de pago e incluyendo arreglo `ventas` del período para inspección/reimpresión (scoped a `user_id` para `CAJERO`). |
 | Reportes | `GET` | `/api/v1/reports/inventory` | `ADMIN` | Valoración total del inventario en Bs/USD y listado de productos por reponer. |
 
 ### 4.2 Ejemplos Reales de Contratos JSON
@@ -281,12 +285,12 @@ Todas las respuestas siguen el sobre JSON estándar `{ "ok": true, "message": ".
 | `validador-pos-mysql` | `.agent/skills/validador-pos-mysql/SKILL.md` | Audita cero CDNs (offline), secretos, SQL parametrizado, pruebas de reglas BCV/pagos mixtos y builds de frontend/backend. | `/validador-pos-mysql` o solicitando *"Audita el proyecto antes del despliegue"* |
 
 ### Evidencia de Ejecución del Skill
-- **Última auditoría final (pre-GitHub / pre-deploy):** 29/11/2026 — Invocación `/validador-pos-mysql` en Google Antigravity sobre el estado completo (incluyendo `003_add_product_image.sql`, carga local `multer`, `@fontsource/jetbrains-mono` y `ProcessPaymentModal.tsx`).
+- **Última auditoría final (pre-GitHub / pre-deploy):** 29/11/2026 — Invocación `/validador-pos-mysql` en Google Antigravity sobre el estado completo tras Mejora Integral Parte 1 y Parte 2 (`004_exchange_rate_sync_and_updates.sql`, CRUD completo usuarios/categorías, sincronización automática BCV `ve.dolarapi.com`, `SearchableSelect`, `useTableSort`, `ImagePreviewModal`, viewport unificado y reimpresión desde Reportes).
 - **Reporte completo archivado:** [`docs/AUDITORIA_SKILL_HITO5.md`](./AUDITORIA_SKILL_HITO5.md).
 - **Resultado consolidado:** **APROBADO (`0 CRITICAL`, `0 MAJOR`, `0 MINOR`)**
-  - **Seguridad y Secretos:** `.env` excluido en `.gitignore` y verificado con `git ls-files .env` vacío (`backend/uploads/products/*` excluido con `.gitkeep`), `25/25` variables sincronizadas 1:1 con `.env.example`, `0` secretos hardcodeados y `100%` consultas parametrizadas (`?`) en los 8 repositorios MySQL.
-  - **Offline-First (0 CDNs):** `36` archivos auditados en `frontend/index.html`, `frontend/src/` (incluyendo `ProcessPaymentModal.tsx`) y `frontend/dist/` con `0` referencias a CDNs externos (`tailwindcss`, `@fontsource/inter`, `@fontsource/jetbrains-mono` y `lucide-react` locales) y `0` placeholders `null`.
-  - **Pruebas y Compilación Dual:** `10/10` suites (`33/33` tests `vitest` + `supertest`, incluyendo `product-images.test.ts`) en verde sobre `puntolocal_ve_test` (BD operativa `puntolocal_ve` intacta), `npm run lint` y `npm run build` sin errores en `backend/` y `frontend/`.
+  - **Seguridad y Secretos:** `.env` excluido en `.gitignore` y verificado con `git ls-files .env` vacío (`backend/uploads/products/*` excluido con `.gitkeep`), `28/28` variables sincronizadas 1:1 con `.env.example`, `0` secretos hardcodeados y `100%` consultas parametrizadas (`?`) en los 8 repositorios MySQL.
+  - **Offline-First (0 CDNs):** `43` archivos auditados en `frontend/index.html`, `frontend/src/` y `frontend/dist/` con `0` referencias a CDNs externos (`tailwindcss`, `@fontsource/inter`, `@fontsource/jetbrains-mono` y `lucide-react` locales) y `0` placeholders `null`.
+  - **Pruebas y Compilación Dual:** `12/12` suites (`42/42` tests `vitest` + `supertest`, incluyendo `exchangeRateSync.test.ts` y `users-categories-crud.test.ts`) en verde sobre `puntolocal_ve_test` (BD operativa `puntolocal_ve` intacta), `npm run lint` y `npm run build` sin errores en `backend/` y `frontend/`.
 
 ---
 

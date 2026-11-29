@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   BarChart3,
   Boxes,
   DollarSign,
@@ -15,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { UserRole } from '../../types/api';
 import { formatRate } from '../../utils/format';
@@ -47,12 +48,12 @@ export function AppLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] lg:flex">
+    <div className="print-unlock min-h-screen bg-[#F8FAFC] text-[#0F172A] lg:flex lg:h-screen lg:overflow-hidden">
       {/* Sidebar escritorio (#0F172A según DESIGN.md) */}
       <aside className="no-print hidden w-60 shrink-0 flex-col border-r border-slate-800 bg-[#0F172A] text-slate-100 lg:flex">
-        <div className="flex h-16 items-center gap-3 border-b border-slate-800/80 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#4F46E5] text-white shadow-sm">
-            <Store className="h-5 w-5" />
+        <div className="flex h-14 items-center gap-3 border-b border-slate-800/80 px-5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#4F46E5] text-white shadow-sm">
+            <Store className="h-4 w-4" />
           </div>
           <div>
             <div className="text-sm font-bold tracking-tight text-white">PuntoLocal VE</div>
@@ -60,7 +61,7 @@ export function AppLayout() {
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-4">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -69,7 +70,7 @@ export function AppLayout() {
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     isActive
                       ? 'bg-[#4F46E5] text-white shadow-sm'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
@@ -83,8 +84,8 @@ export function AppLayout() {
           })}
         </nav>
 
-        <div className="border-t border-slate-800 p-4">
-          <div className="mb-3 rounded-lg bg-slate-800/80 px-3 py-2.5 text-xs">
+        <div className="border-t border-slate-800 p-3.5">
+          <div className="mb-2.5 rounded-lg bg-slate-800/80 px-3 py-2 text-xs">
             <div className="truncate font-semibold text-white">{user?.nombre}</div>
             <div className="mt-1 flex items-center justify-between text-slate-400">
               <span className="font-mono text-[11px]">@{user?.username}</span>
@@ -94,7 +95,7 @@ export function AppLayout() {
           <button
             type="button"
             onClick={logout}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
           >
             <LogOut className="h-3.5 w-3.5" />
             Cerrar sesión
@@ -110,7 +111,7 @@ export function AppLayout() {
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative z-50 flex w-64 max-w-[80vw] flex-col bg-[#0F172A] text-slate-100">
-            <div className="flex h-16 items-center justify-between border-b border-slate-800 px-4">
+            <div className="flex h-14 items-center justify-between border-b border-slate-800 px-4">
               <div className="flex items-center gap-2.5">
                 <Store className="h-5 w-5 text-indigo-400" />
                 <span className="text-sm font-bold text-white">PuntoLocal VE</span>
@@ -164,26 +165,48 @@ export function AppLayout() {
         </div>
       )}
 
-      {/* Contenido principal */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+      {/* Contenido principal con altura fija en escritorio */}
+      <div className="print-unlock flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
+        <header className="no-print flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white px-4 sm:px-5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 lg:hidden"
+              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 lg:hidden"
               aria-label="Abrir menú"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            <div className="flex items-center gap-2 rounded-full border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1 text-xs sm:text-sm">
+            <div className="flex items-center gap-2 rounded-full border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1 text-xs">
               <DollarSign className="h-3.5 w-3.5 text-[#4338CA]" />
               <span className="font-medium text-[#4338CA]">Tasa BCV:</span>
               <span className="font-bold tabular-nums text-[#0F172A]">
                 {currentRate ? formatRate(currentRate.tasa_bs_por_usd) : 'Sin tasa'}
               </span>
+              {currentRate && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    currentRate.origen_tipo === 'EXTERNA'
+                      ? 'bg-[#4F46E5] text-white'
+                      : 'bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  {currentRate.origen_tipo === 'EXTERNA' ? 'BCV API' : 'Manual'}
+                </span>
+              )}
             </div>
+
+            {currentRate?.esta_desactualizada && (
+              <Link
+                to="/"
+                title={`Tasa del ${currentRate.fecha_referencia} (hoy VE: ${currentRate.fecha_hoy_ve}). Haz clic para actualizar en Dashboard.`}
+                className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-semibold text-[#92400E] transition hover:bg-amber-200/70"
+              >
+                <AlertTriangle className="h-3.5 w-3.5" />
+                Desactualizada ({currentRate.fecha_referencia})
+              </Link>
+            )}
           </div>
 
           <div className="flex items-center gap-2.5 text-xs">
@@ -197,7 +220,8 @@ export function AppLayout() {
               {appMode === 'local' ? (
                 <>
                   <WifiOff className="h-3.5 w-3.5" />
-                  Modo Local Offline
+                  <span className="hidden sm:inline">Modo Local Offline</span>
+                  <span className="sm:hidden">Local</span>
                 </>
               ) : (
                 <>
@@ -208,7 +232,7 @@ export function AppLayout() {
             </span>
 
             {user && (
-              <div className="hidden items-center gap-2 sm:flex">
+              <div className="hidden items-center gap-2 md:flex">
                 <span className="font-medium text-slate-700">{user.nombre}</span>
                 <RoleBadge role={user.rol} />
               </div>
@@ -216,7 +240,7 @@ export function AppLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-5">
+        <main className="print-unlock min-h-0 flex-1 overflow-y-auto p-4 lg:overflow-hidden sm:p-5">
           <Outlet />
         </main>
       </div>

@@ -18,6 +18,7 @@ import { SaleReceiptPrint } from '../components/receipts/SaleReceiptPrint';
 import { AlertBanner } from '../components/ui/AlertBanner';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ProductThumbnail } from '../components/ui/ProductThumbnail';
+import { SearchableOption, SearchableSelect } from '../components/ui/SearchableSelect';
 import { PriceTypeBadge, StockAlertBadge } from '../components/ui/StatusBadge';
 import { useAuth } from '../context/useAuth';
 import { catalogApi } from '../services/catalog.api';
@@ -65,7 +66,7 @@ export function PosPage() {
     try {
       const [prods, cats, methods] = await Promise.all([
         catalogApi.listProducts(),
-        catalogApi.listCategories(),
+        catalogApi.listCategories(false),
         catalogApi.listPaymentMethods(),
       ]);
       setProducts(prods);
@@ -81,6 +82,18 @@ export function PosPage() {
   useEffect(() => {
     void loadPosData();
   }, [loadPosData]);
+
+  const categoryOptions: SearchableOption[] = useMemo(
+    () => [
+      { value: '', label: `Todas las categorías (${products.length})` },
+      ...categories.map((cat) => ({
+        value: String(cat.id),
+        label: cat.nombre,
+        subtitle: `${cat.total_productos} productos`,
+      })),
+    ],
+    [categories, products.length],
+  );
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -210,7 +223,7 @@ export function PosPage() {
 
   if (completedSale) {
     return (
-      <div className="space-y-4">
+      <div className="print-unlock h-full overflow-y-auto space-y-4">
         <AlertBanner
           type="success"
           message={`Venta ${completedSale.numero_comprobante} registrada con éxito. Stock actualizado atómicamente.`}
@@ -225,7 +238,7 @@ export function PosPage() {
   }
 
   return (
-    <div className="flex flex-col gap-3 lg:h-[calc(100vh-6rem)] lg:overflow-hidden">
+    <div className="flex flex-col gap-3 lg:h-full lg:overflow-hidden">
       {/* Cabecera compacta */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
@@ -257,110 +270,80 @@ export function PosPage() {
         </div>
       )}
 
-      {/* Workspace principal a 2 columnas con altura controlada al viewport */}
+      {/* Workspace principal a 2 columnas */}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-12">
-        {/* Columna izquierda: Buscador + Chips + Catálogo con scroll interno */}
+        {/* Columna izquierda: Buscador + SearchableSelect Categorías + Catálogo */}
         <section className="flex min-h-0 flex-col gap-2.5 xl:col-span-8">
-          <div className="shrink-0 space-y-2 rounded-xl border border-[#E2E8F0] bg-white p-3 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[200px] flex-1">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar por SKU o nombre..."
-                  className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-14 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#EEF2FF]"
-                />
-                <div className="absolute right-2 top-1.5 flex items-center gap-1">
-                  {search && (
-                    <button
-                      type="button"
-                      onClick={() => setSearch('')}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                      aria-label="Limpiar búsqueda"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                  <span className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500 sm:inline">
-                    F4
-                  </span>
-                </div>
-              </div>
-
-              <div
-                className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
-                role="group"
-                aria-label="Modo de visualización"
-              >
-                <button
-                  type="button"
-                  onClick={() => setViewMode('cards')}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                    viewMode === 'cards'
-                      ? 'bg-[#4F46E5] text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                  Tarjetas
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('list')}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                    viewMode === 'list'
-                      ? 'bg-[#4F46E5] text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <List className="h-3.5 w-3.5" />
-                  Lista
-                </button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white p-3 shadow-sm">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar por SKU o nombre..."
+                className="h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-14 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#EEF2FF]"
+              />
+              <div className="absolute right-2 top-1.5 flex items-center gap-1">
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                    aria-label="Limpiar búsqueda"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <span className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500 sm:inline">
+                  F4
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategoryId('')}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                    selectedCategoryId === ''
-                      ? 'bg-[#4F46E5] text-white'
-                      : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  Todos ({products.length})
-                </button>
-                {categories.map((cat) => {
-                  const active = selectedCategoryId === String(cat.id);
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setSelectedCategoryId(active ? '' : String(cat.id))}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                        active
-                          ? 'bg-[#4F46E5] text-white'
-                          : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      {cat.nombre}
-                    </button>
-                  );
-                })}
-              </div>
+            <SearchableSelect
+              options={categoryOptions}
+              value={selectedCategoryId}
+              onChange={setSelectedCategoryId}
+              placeholder="Todas las categorías"
+              searchPlaceholder="Filtrar categoría..."
+              className="w-full sm:w-56"
+              ariaLabel="Filtrar productos por categoría"
+            />
 
-              <span className="text-[11px] text-[#64748B]">
-                <strong className="text-[#0F172A]">{filteredProducts.length}</strong> artículos
-              </span>
+            <div
+              className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+              role="group"
+              aria-label="Modo de visualización"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode('cards')}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  viewMode === 'cards'
+                    ? 'bg-[#4F46E5] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Tarjetas
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  viewMode === 'list'
+                    ? 'bg-[#4F46E5] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
+                Lista
+              </button>
             </div>
           </div>
 
-          {/* Área de catálogo con scroll propio en escritorio */}
           <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
             {loading ? (
               <p className="py-10 text-center text-sm text-slate-500">Cargando catálogo POS...</p>
@@ -387,6 +370,7 @@ export function PosPage() {
                         <ProductThumbnail
                           src={product.imagen_url}
                           alt={product.nombre}
+                          sku={product.sku}
                           size="md"
                         />
                         <div className="min-w-0 flex-1">
@@ -453,90 +437,88 @@ export function PosPage() {
               </div>
             ) : (
               <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50 text-[#64748B]">
-                        <th className="px-3 py-2 font-semibold">Artículo</th>
-                        <th className="px-3 py-2 font-semibold">Regla</th>
-                        <th className="px-3 py-2 text-right font-semibold">Precio Bs. / USD</th>
-                        <th className="px-3 py-2 text-center font-semibold">Stock</th>
-                        <th className="px-3 py-2 text-right font-semibold">Añadir</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {filteredProducts.map((product) => {
-                        const outOfStock = product.stock_actual <= 0;
-                        const inCart = cart.find((i) => i.product.id === product.id);
-                        return (
-                          <tr
-                            key={product.id}
-                            className={`hover:bg-slate-50 ${outOfStock ? 'opacity-60' : ''}`}
-                          >
-                            <td className="px-3 py-2">
-                              <div className="flex items-center gap-2.5">
-                                <ProductThumbnail
-                                  src={product.imagen_url}
-                                  alt={product.nombre}
-                                  size="sm"
-                                />
-                                <div className="min-w-0">
-                                  <div className="font-semibold text-[#0F172A]">
-                                    {product.nombre}
-                                  </div>
-                                  <div className="flex items-center gap-1.5 text-[11px] text-[#64748B]">
-                                    <span className="font-mono uppercase">{product.sku}</span>
-                                    <span>·</span>
-                                    <span>{product.categoria_nombre}</span>
-                                  </div>
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 z-10 bg-slate-50 text-[#64748B]">
+                    <tr className="border-b border-slate-200">
+                      <th className="px-3 py-2 font-semibold">Artículo</th>
+                      <th className="px-3 py-2 font-semibold">Regla</th>
+                      <th className="px-3 py-2 text-right font-semibold">Precio Bs. / USD</th>
+                      <th className="px-3 py-2 text-center font-semibold">Stock</th>
+                      <th className="px-3 py-2 text-right font-semibold">Añadir</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredProducts.map((product) => {
+                      const outOfStock = product.stock_actual <= 0;
+                      const inCart = cart.find((i) => i.product.id === product.id);
+                      return (
+                        <tr
+                          key={product.id}
+                          className={`hover:bg-slate-50 ${outOfStock ? 'opacity-60' : ''}`}
+                        >
+                          <td className="px-3 py-2">
+                            <div className="flex items-center gap-2.5">
+                              <ProductThumbnail
+                                src={product.imagen_url}
+                                alt={product.nombre}
+                                sku={product.sku}
+                                size="sm"
+                              />
+                              <div className="min-w-0">
+                                <div className="font-semibold text-[#0F172A]">
+                                  {product.nombre}
+                                </div>
+                                <div className="flex items-center gap-1.5 text-[11px] text-[#64748B]">
+                                  <span className="font-mono uppercase">{product.sku}</span>
+                                  <span>·</span>
+                                  <span>{product.categoria_nombre}</span>
                                 </div>
                               </div>
-                            </td>
-                            <td className="px-3 py-2">
-                              <PriceTypeBadge type={product.tipo_precio} />
-                            </td>
-                            <td className="px-3 py-2 text-right tabular-nums">
-                              <div className="font-bold text-[#0F172A]">
-                                {formatBs(product.precio_bs)}
-                              </div>
-                              <div className="text-[11px] font-semibold text-[#4F46E5]">
-                                {formatUsd(product.precio_usd_referencia)}
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 text-center">
-                              <div className="flex flex-col items-center gap-0.5">
-                                <StockAlertBadge level={product.nivel_alerta} />
-                                <span className="text-[11px] font-semibold tabular-nums text-slate-600">
-                                  {product.stock_actual} und.
-                                  {inCart ? ` (${inCart.cantidad})` : ''}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 text-right">
-                              <button
-                                type="button"
-                                disabled={outOfStock}
-                                onClick={() => addToCart(product)}
-                                aria-label={`Agregar ${product.nombre}`}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#4F46E5] text-white transition hover:bg-[#4338CA] disabled:cursor-not-allowed disabled:bg-slate-300"
-                              >
-                                <Plus className="h-4 w-4" />
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2">
+                            <PriceTypeBadge type={product.tipo_precio} />
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            <div className="font-bold text-[#0F172A]">
+                              {formatBs(product.precio_bs)}
+                            </div>
+                            <div className="text-[11px] font-semibold text-[#4F46E5]">
+                              {formatUsd(product.precio_usd_referencia)}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 text-center">
+                            <div className="flex flex-col items-center gap-0.5">
+                              <StockAlertBadge level={product.nivel_alerta} />
+                              <span className="text-[11px] font-semibold tabular-nums text-slate-600">
+                                {product.stock_actual} und.
+                                {inCart ? ` (${inCart.cantidad})` : ''}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <button
+                              type="button"
+                              disabled={outOfStock}
+                              onClick={() => addToCart(product)}
+                              aria-label={`Agregar ${product.nombre}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#4F46E5] text-white transition hover:bg-[#4338CA] disabled:cursor-not-allowed disabled:bg-slate-300"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
         </section>
 
-        {/* Columna derecha: SOLO Carrito de Compra (3 bloques limpios, pie siempre visible) */}
+        {/* Columna derecha: SOLO Carrito de Compra */}
         <aside className="flex min-h-[340px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm xl:col-span-4 lg:min-h-0">
-          {/* Bloque 1: Cabecera */}
           <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
             <div className="flex items-center gap-2">
               <ShoppingCart className="h-4 w-4 text-[#4F46E5]" />
@@ -557,7 +539,6 @@ export function PosPage() {
             )}
           </div>
 
-          {/* Bloque 2: Lista de ítems con scroll interno controlado */}
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2.5">
             {cart.length === 0 ? (
               <div className="flex h-full min-h-[160px] flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 px-4 text-center text-xs text-slate-500">
@@ -575,6 +556,7 @@ export function PosPage() {
                     <ProductThumbnail
                       src={item.product.imagen_url}
                       alt={item.product.nombre}
+                      sku={item.product.sku}
                       size="sm"
                     />
 
@@ -637,7 +619,6 @@ export function PosPage() {
             )}
           </div>
 
-          {/* Bloque 3: Pie fijo con totales #0F172A y botón Procesar Pago (F2) */}
           <div className="shrink-0 space-y-3 border-t border-slate-200 bg-white p-4">
             <div className="flex items-end justify-between rounded-xl bg-[#0F172A] px-4 py-3 text-white">
               <div>
@@ -674,7 +655,6 @@ export function PosPage() {
         </aside>
       </div>
 
-      {/* Modal único de primer nivel para Cliente y Métodos de Pago */}
       <ProcessPaymentModal
         isOpen={paymentModalOpen}
         totalBs={cartTotals.totalBs}

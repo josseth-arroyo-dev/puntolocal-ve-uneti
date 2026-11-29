@@ -15,7 +15,7 @@
 
 ## 3. Modelo de Datos (MySQL — 9 Tablas)
 - `users`: id, nombre, username (UNIQUE), password_hash, rol (`ADMIN`|`CAJERO`), activo, timestamps.
-- `exchange_rates`: id, tasa_bs_por_usd (`DECIMAL(12,4)`), fuente, vigente, user_id (FK), created_at.
+- `exchange_rates`: id, tasa_bs_por_usd (`DECIMAL(12,4)`), fuente (`BCV_API`|`BCV_MANUAL`), fecha_referencia (`DATE NULL`), vigente, user_id (`BIGINT UNSIGNED NULL`, FK -> users), created_at.
 - `categories`: id, nombre (UNIQUE), activo, created_at.
 - `products`: id, sku (UNIQUE), nombre, descripcion, imagen_url (NULL, ruta local `/uploads/products/...`), category_id (FK), tipo_precio (`BCV`|`FIJO_BS`), precio_usd, precio_fijo_bs, costo_usd, stock_actual, stock_minimo, activo, timestamps.
 - `payment_methods`: id, codigo (UNIQUE), nombre, moneda (`VES`|`USD`), requiere_referencia, activo.
@@ -32,10 +32,11 @@
 | GET | `/api/v1/health` | Estado de API, `APP_MODE` y ping MySQL | Pública |
 | POST | `/api/v1/auth/login` | Inicio de sesión y emisión de JWT | Pública |
 | GET | `/api/v1/auth/me` | Perfil y rol del usuario autenticado | Bearer (`ADMIN`, `CAJERO`) |
-| GET/POST/PATCH | `/api/v1/users` | Gestión de usuarios y estados | Bearer (`ADMIN`) |
-| GET | `/api/v1/exchange-rates/current` | Tasa BCV vigente actual | Bearer (`ADMIN`, `CAJERO`) |
-| GET/POST | `/api/v1/exchange-rates` | Historial y registro de nueva tasa BCV | GET: ambos / POST: `ADMIN` |
-| GET/POST | `/api/v1/categories` | Listado y creación de categorías | GET: ambos / POST: `ADMIN` |
+| GET/POST/PUT/PATCH | `/api/v1/users` | Gestión, edición y estados de usuarios | Bearer (`ADMIN`) |
+| GET | `/api/v1/exchange-rates/current` | Tasa BCV vigente actual con estado de vigencia VE | Bearer (`ADMIN`, `CAJERO`) |
+| GET/POST | `/api/v1/exchange-rates` | Historial y registro manual de tasa BCV | GET: ambos / POST: `ADMIN` |
+| POST | `/api/v1/exchange-rates/sync` | Sincronización inmediata contra API BCV externa (tolerante offline) | Bearer (`ADMIN`) |
+| GET/POST/PUT/PATCH | `/api/v1/categories` | Listado (con `total_productos`), alta, edición y estado de categorías | GET: ambos / Escritura: `ADMIN` |
 | GET | `/api/v1/payment-methods` | Métodos de pago activos | Bearer (`ADMIN`, `CAJERO`) |
 | GET/POST/PUT/PATCH | `/api/v1/products` | Gestión de catálogo con precio `BCV`/`FIJO_BS` | GET: ambos / Escritura: `ADMIN` |
 | POST/DELETE | `/api/v1/products/:id/image` | Carga/reemplazo o eliminación de imagen local (`multer`, máx. 2 MB) | Bearer (`ADMIN`) |

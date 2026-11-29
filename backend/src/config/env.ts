@@ -56,6 +56,10 @@ const envSchema = z
     SEED_CAJERO_USERNAME: z.string().optional(),
     SEED_CAJERO_PASSWORD: z.string().optional(),
     SEED_INITIAL_BCV_RATE: z.coerce.number().positive().optional(),
+
+    BCV_API_URL: z.string().url().default('https://ve.dolarapi.com/v1/dolares/oficial'),
+    BCV_AUTO_SYNC_ENABLED: booleanFromEnv.default(true),
+    BCV_SYNC_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(5000),
   })
   .superRefine((data, ctx) => {
     // En APP_MODE=local (ej. XAMPP), DB_PASSWORD puede ser "".

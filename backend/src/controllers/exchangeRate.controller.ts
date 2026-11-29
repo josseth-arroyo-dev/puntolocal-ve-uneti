@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { CreateExchangeRateInput } from '../schemas/exchangeRate.schema';
 import { exchangeRateService } from '../services/exchangeRate.service';
+import { exchangeRateSyncService } from '../services/exchangeRateSync.service';
 import { sendSuccess } from '../utils/response';
 
 export const exchangeRateController = {
@@ -28,6 +29,17 @@ export const exchangeRateController = {
       const body = req.body as CreateExchangeRateInput;
       const rate = await exchangeRateService.updateRate(body, req.user!.id);
       sendSuccess(res, rate, 'Tasa BCV actualizada correctamente', 201);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async sync(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await exchangeRateSyncService.syncFromExternalApi({
+        triggeredByUserId: req.user!.id,
+      });
+      sendSuccess(res, result, result.mensaje, 200);
     } catch (err) {
       next(err);
     }

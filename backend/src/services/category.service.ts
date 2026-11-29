@@ -1,6 +1,6 @@
 import { AppError } from '../middlewares/errorHandler';
 import { categoryRepository } from '../repositories/category.repository';
-import { CreateCategoryInput } from '../schemas/category.schema';
+import { CreateCategoryInput, UpdateCategoryInput } from '../schemas/category.schema';
 import { CategoryRecord } from '../types/domain';
 
 function isDuplicateError(err: unknown): boolean {
@@ -9,8 +9,8 @@ function isDuplicateError(err: unknown): boolean {
 }
 
 export const categoryService = {
-  async listActiveCategories(): Promise<CategoryRecord[]> {
-    return categoryRepository.findAllActive();
+  async listCategories(includeInactive = false): Promise<CategoryRecord[]> {
+    return categoryRepository.findAll(includeInactive);
   },
 
   async createCategory(input: CreateCategoryInput): Promise<CategoryRecord> {
@@ -22,5 +22,28 @@ export const categoryService = {
       }
       throw err;
     }
+  },
+
+  async updateCategory(id: number, input: UpdateCategoryInput): Promise<CategoryRecord> {
+    try {
+      const updated = await categoryRepository.update(id, input.nombre);
+      if (!updated) {
+        throw new AppError(404, 'CATEGORIA_NO_ENCONTRADA', 'La categoría solicitada no existe');
+      }
+      return updated;
+    } catch (err) {
+      if (isDuplicateError(err)) {
+        throw new AppError(409, 'CATEGORIA_DUPLICADA', 'Ya existe otra categoría con ese nombre');
+      }
+      throw err;
+    }
+  },
+
+  async updateCategoryStatus(id: number, activo: boolean): Promise<CategoryRecord> {
+    const updated = await categoryRepository.updateStatus(id, activo);
+    if (!updated) {
+      throw new AppError(404, 'CATEGORIA_NO_ENCONTRADA', 'La categoría solicitada no existe');
+    }
+    return updated;
   },
 };

@@ -1,7 +1,10 @@
 import { app } from './app';
 import { closePool } from './config/database';
 import { env } from './config/env';
+import { startExchangeRateScheduler } from './jobs/exchangeRateScheduler';
 import { logger } from './utils/logger';
+
+let stopExchangeRateScheduler: () => void = () => {};
 
 const server = app.listen(env.PORT, () => {
   logger.info('PuntoLocal VE API iniciada', {
@@ -9,10 +12,12 @@ const server = app.listen(env.PORT, () => {
     appMode: env.APP_MODE,
     nodeEnv: env.NODE_ENV,
   });
+  stopExchangeRateScheduler = startExchangeRateScheduler();
 });
 
 async function shutdown(signal: string): Promise<void> {
   logger.info('Señal de apagado recibida', { signal });
+  stopExchangeRateScheduler();
   server.close(async () => {
     try {
       await closePool();

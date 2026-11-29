@@ -15,9 +15,16 @@ export interface ProductPayload {
 }
 
 export const catalogApi = {
-  listCategories: () => apiRequest<Category[]>('/categories'),
+  listCategories: (includeInactive = false) =>
+    apiRequest<Category[]>('/categories', {
+      query: includeInactive ? { includeInactive: true } : undefined,
+    }),
   createCategory: (nombre: string) =>
     apiRequest<Category>('/categories', { method: 'POST', body: { nombre } }),
+  updateCategory: (id: number, nombre: string) =>
+    apiRequest<Category>(`/categories/${id}`, { method: 'PUT', body: { nombre } }),
+  updateCategoryStatus: (id: number, activo: boolean) =>
+    apiRequest<Category>(`/categories/${id}/status`, { method: 'PATCH', body: { activo } }),
   listPaymentMethods: () => apiRequest<PaymentMethod[]>('/payment-methods'),
   listProducts: (filters?: {
     search?: string;

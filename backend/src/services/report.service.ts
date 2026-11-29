@@ -53,6 +53,7 @@ export const reportService = {
       total_recibido_bs: totalRecibidoBs,
       total_vuelto_bs: aggregates.totalVueltoBs,
       por_metodo_pago: aggregates.porMetodoPago,
+      ventas: aggregates.ventas,
     };
   },
 

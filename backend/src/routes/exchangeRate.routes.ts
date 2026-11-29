@@ -25,3 +25,4 @@ exchangeRateRouter.post(
   validate({ body: createExchangeRateSchema }),
   exchangeRateController.create,
 );
+exchangeRateRouter.post('/sync', authorize('ADMIN'), exchangeRateController.sync);

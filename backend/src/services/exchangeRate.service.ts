@@ -2,6 +2,7 @@ import { AppError } from '../middlewares/errorHandler';
 import { exchangeRateRepository } from '../repositories/exchangeRate.repository';
 import { CreateExchangeRateInput } from '../schemas/exchangeRate.schema';
 import { ExchangeRateRecord } from '../types/domain';
+import { getCaracasDateString, round4 } from '../utils/caracasTime';
 
 export const exchangeRateService = {
   async getCurrentRate(): Promise<ExchangeRateRecord> {
@@ -21,10 +22,15 @@ export const exchangeRateService = {
   },
 
   async updateRate(input: CreateExchangeRateInput, userId: number): Promise<ExchangeRateRecord> {
+    const fechaHoyVe = getCaracasDateString();
+    const fechaReferencia = input.fecha_referencia ?? fechaHoyVe;
+
     return exchangeRateRepository.createAndSetCurrent({
-      tasaBsPorUsd: input.tasa_bs_por_usd,
-      fuente: input.fuente,
+      tasaBsPorUsd: round4(input.tasa_bs_por_usd),
+      fuente: 'BCV_MANUAL',
+      fechaReferencia,
       userId,
+      referenceTodayVe: fechaHoyVe,
     });
   },
 };

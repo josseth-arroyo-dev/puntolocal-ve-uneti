@@ -13,7 +13,13 @@
     display: none !important;
   }
 
-  body {
+  html,
+  body,
+  #root,
+  .print-unlock {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
     background: #ffffff !important;
     color: #000000 !important;
   }
@@ -23,5 +29,6 @@
     box-shadow: none !important;
     padding: 0 !important;
     max-width: 100% !important;
+    overflow: visible !important;
   }
 }

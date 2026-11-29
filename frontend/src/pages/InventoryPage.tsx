@@ -1,8 +1,11 @@
 import { AlertTriangle, ArrowDownUp, History, PlusCircle } from 'lucide-react';
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertBanner } from '../components/ui/AlertBanner';
 import { EmptyState } from '../components/ui/EmptyState';
+import { SearchableOption, SearchableSelect } from '../components/ui/SearchableSelect';
+import { SortableHeader } from '../components/ui/SortableHeader';
 import { MovementTypeBadge, StockAlertBadge } from '../components/ui/StatusBadge';
+import { useTableSort } from '../components/ui/useTableSort';
 import { catalogApi } from '../services/catalog.api';
 import { getErrorMessage } from '../services/httpClient';
 import { inventoryApi } from '../services/inventory.api';
@@ -21,7 +24,7 @@ export function InventoryPage() {
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Formulario inline de movimiento manual (ENTRADA / AJUSTE)
+  // Formulario de movimiento manual
   const [movProductId, setMovProductId] = useState('');
   const [movType, setMovType] = useState<'ENTRADA' | 'AJUSTE'>('ENTRADA');
   const [movQty, setMovQty] = useState('');
@@ -63,6 +66,62 @@ export function InventoryPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  // Opciones SearchableSelect de productos (buscable por SKU y nombre)
+  const productSelectOptions: SearchableOption[] = useMemo(
+    () =>
+      products.map((p) => ({
+        value: String(p.id),
+        label: p.nombre,
+        subtitle: `${p.sku} · Stock actual: ${p.stock_actual} und.`,
+        searchText: `${p.sku} ${p.nombre} ${p.categoria_nombre ?? ''}`,
+      })),
+    [products],
+  );
+
+  const kardexProductOptions: SearchableOption[] = useMemo(
+    () => [{ value: '', label: 'Todos los productos' }, ...productSelectOptions],
+    [productSelectOptions],
+  );
+
+  // Ordenamiento tabla Alertas
+  const alertAccessors = useMemo(
+    () => ({
+      nombre: (p: Product) => p.nombre,
+      categoria: (p: Product) => p.categoria_nombre ?? '',
+      stock_actual: (p: Product) => p.stock_actual,
+      stock_minimo: (p: Product) => p.stock_minimo,
+      nivel_alerta: (p: Product) => p.nivel_alerta,
+    }),
+    [],
+  );
+
+  const {
+    sortedItems: sortedAlerts,
+    sortKey: alertSortKey,
+    sortDirection: alertSortDir,
+    toggleSort: toggleAlertSort,
+  } = useTableSort(alerts, alertAccessors, 'stock_actual', 'asc');
+
+  // Ordenamiento tabla Kardex
+  const kardexAccessors = useMemo(
+    () => ({
+      created_at: (m: InventoryMovement) => m.created_at,
+      producto: (m: InventoryMovement) => m.producto_nombre ?? '',
+      tipo: (m: InventoryMovement) => m.tipo,
+      cantidad: (m: InventoryMovement) => m.cantidad,
+      stock_nuevo: (m: InventoryMovement) => m.stock_nuevo,
+      usuario: (m: InventoryMovement) => m.usuario_nombre ?? m.usuario_username ?? '',
+    }),
+    [],
+  );
+
+  const {
+    sortedItems: sortedMovements,
+    sortKey: kardexSortKey,
+    sortDirection: kardexSortDir,
+    toggleSort: toggleKardexSort,
+  } = useTableSort(movements, kardexAccessors, 'created_at', 'desc');
 
   function openReplenishFor(product: Product) {
     setMovProductId(String(product.id));
@@ -106,27 +165,33 @@ export function InventoryPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900">Inventario y Kardex</h1>
-        <p className="text-xs text-slate-600">
+    <div className="flex flex-col gap-3.5 lg:h-full lg:overflow-hidden">
+      <div className="shrink-0">
+        <h1 className="text-lg font-bold text-[#0F172A]">Inventario y Kardex</h1>
+        <p className="text-xs text-[#64748B]">
           Alertas de reposición, entradas de mercancía, ajustes auditables e historial completo
         </p>
       </div>
 
-      {error && <AlertBanner type="error" message={error} onClose={() => setError(null)} />}
+      {error && (
+        <div className="shrink-0">
+          <AlertBanner type="error" message={error} onClose={() => setError(null)} />
+        </div>
+      )}
       {feedback && (
-        <AlertBanner type="success" message={feedback} onClose={() => setFeedback(null)} />
+        <div className="shrink-0">
+          <AlertBanner type="success" message={feedback} onClose={() => setFeedback(null)} />
+        </div>
       )}
 
-      {/* Pestañas limpias */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      {/* Pestañas fijas */}
+      <div className="flex shrink-0 flex-wrap gap-2 border-b border-slate-200 pb-2.5">
         <button
           type="button"
           onClick={() => setActiveTab('alerts')}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold ${
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold ${
             activeTab === 'alerts'
-              ? 'bg-slate-900 text-white'
+              ? 'bg-[#0F172A] text-white'
               : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
           }`}
         >
@@ -137,9 +202,9 @@ export function InventoryPage() {
         <button
           type="button"
           onClick={() => setActiveTab('movement')}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold ${
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold ${
             activeTab === 'movement'
-              ? 'bg-slate-900 text-white'
+              ? 'bg-[#0F172A] text-white'
               : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
           }`}
         >
@@ -150,9 +215,9 @@ export function InventoryPage() {
         <button
           type="button"
           onClick={() => setActiveTab('kardex')}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold ${
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold ${
             activeTab === 'kardex'
-              ? 'bg-slate-900 text-white'
+              ? 'bg-[#0F172A] text-white'
               : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
           }`}
         >
@@ -163,10 +228,10 @@ export function InventoryPage() {
 
       {/* Tab 1: Alertas */}
       {activeTab === 'alerts' && (
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <section className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
           {loading ? (
             <p className="py-10 text-center text-sm text-slate-500">Cargando alertas...</p>
-          ) : alerts.length === 0 ? (
+          ) : sortedAlerts.length === 0 ? (
             <div className="p-6">
               <EmptyState
                 title="Inventario saludable"
@@ -174,161 +239,187 @@ export function InventoryPage() {
               />
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                    <th className="px-4 py-3 font-semibold">Producto</th>
-                    <th className="px-4 py-3 font-semibold">Categoría</th>
-                    <th className="px-4 py-3 text-center font-semibold">Stock Actual</th>
-                    <th className="px-4 py-3 text-center font-semibold">Stock Mínimo</th>
-                    <th className="px-4 py-3 text-center font-semibold">Estado</th>
-                    <th className="px-4 py-3 text-right font-semibold">Acción</th>
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 z-10 bg-slate-50">
+                <tr className="border-b border-slate-200">
+                  <SortableHeader
+                    label="Producto"
+                    sortKey="nombre"
+                    activeKey={alertSortKey}
+                    direction={alertSortDir}
+                    onSort={toggleAlertSort}
+                  />
+                  <SortableHeader
+                    label="Categoría"
+                    sortKey="categoria"
+                    activeKey={alertSortKey}
+                    direction={alertSortDir}
+                    onSort={toggleAlertSort}
+                  />
+                  <SortableHeader
+                    label="Stock Actual"
+                    sortKey="stock_actual"
+                    activeKey={alertSortKey}
+                    direction={alertSortDir}
+                    onSort={toggleAlertSort}
+                    align="center"
+                  />
+                  <SortableHeader
+                    label="Stock Mínimo"
+                    sortKey="stock_minimo"
+                    activeKey={alertSortKey}
+                    direction={alertSortDir}
+                    onSort={toggleAlertSort}
+                    align="center"
+                  />
+                  <SortableHeader
+                    label="Estado"
+                    sortKey="nivel_alerta"
+                    activeKey={alertSortKey}
+                    direction={alertSortDir}
+                    onSort={toggleAlertSort}
+                    align="center"
+                  />
+                  <th className="px-4 py-2.5 text-right font-semibold text-[#64748B]">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {sortedAlerts.map((product) => (
+                  <tr key={product.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-2.5">
+                      <div className="font-semibold text-[#0F172A]">{product.nombre}</div>
+                      <div className="font-mono text-[11px] text-[#64748B]">{product.sku}</div>
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-600">{product.categoria_nombre}</td>
+                    <td className="px-4 py-2.5 text-center font-bold tabular-nums text-[#0F172A]">
+                      {product.stock_actual}
+                    </td>
+                    <td className="px-4 py-2.5 text-center tabular-nums text-slate-600">
+                      {product.stock_minimo}
+                    </td>
+                    <td className="px-4 py-2.5 text-center">
+                      <StockAlertBadge level={product.nivel_alerta} />
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => openReplenishFor(product)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#10B981] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#059669]"
+                      >
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        Cargar Entrada
+                      </button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {alerts.map((product) => (
-                    <tr key={product.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-900">{product.nombre}</div>
-                        <div className="font-mono text-[11px] text-slate-500">{product.sku}</div>
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">{product.categoria_nombre}</td>
-                      <td className="px-4 py-3 text-center font-bold text-slate-900">
-                        {product.stock_actual}
-                      </td>
-                      <td className="px-4 py-3 text-center text-slate-600">
-                        {product.stock_minimo}
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <StockAlertBadge level={product.nivel_alerta} />
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openReplenishFor(product)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700"
-                        >
-                          <PlusCircle className="h-3.5 w-3.5" />
-                          Cargar Entrada
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           )}
         </section>
       )}
 
-      {/* Tab 2: Registrar entrada o ajuste */}
+      {/* Tab 2: Registrar entrada o ajuste con SearchableSelect */}
       {activeTab === 'movement' && (
-        <section className="max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-sm font-bold text-slate-900">
-            Movimiento Manual de Inventario (Transaccional)
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Para <strong>ENTRADA</strong> ingresa un número positivo. Para <strong>AJUSTE</strong>{' '}
-            puedes ingresar un número positivo o negativo (nunca menor al stock actual).
-          </p>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <section className="max-w-2xl rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
+            <h2 className="text-sm font-bold text-[#0F172A]">
+              Movimiento Manual de Inventario (Transaccional)
+            </h2>
+            <p className="mt-1 text-xs text-[#64748B]">
+              Para <strong>ENTRADA</strong> ingresa un número positivo. Para <strong>AJUSTE</strong>{' '}
+              puedes ingresar un número positivo o negativo (nunca menor al stock actual).
+            </p>
 
-          <form onSubmit={handleSubmitMovement} className="mt-4 space-y-4">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Producto *</label>
-              <select
-                value={movProductId}
-                onChange={(e) => setMovProductId(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
-                required
-              >
-                <option value="">Selecciona un producto</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.sku} — {p.nombre} (Stock actual: {p.stock_actual})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <form onSubmit={handleSubmitMovement} className="mt-4 space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Tipo de Movimiento *
+                  Producto (buscar por SKU o nombre) *
                 </label>
-                <select
-                  value={movType}
-                  onChange={(e) => setMovType(e.target.value as 'ENTRADA' | 'AJUSTE')}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
-                >
-                  <option value="ENTRADA">ENTRADA (Reposición / Compra)</option>
-                  <option value="AJUSTE">AJUSTE (Conteo físico +/-)</option>
-                </select>
+                <SearchableSelect
+                  options={productSelectOptions}
+                  value={movProductId}
+                  onChange={setMovProductId}
+                  placeholder="Selecciona un producto..."
+                  searchPlaceholder="Escribir SKU o nombre del producto..."
+                  clearable={false}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Tipo de Movimiento *
+                  </label>
+                  <select
+                    value={movType}
+                    onChange={(e) => setMovType(e.target.value as 'ENTRADA' | 'AJUSTE')}
+                    className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs focus:border-[#4F46E5] focus:outline-none"
+                  >
+                    <option value="ENTRADA">ENTRADA (Reposición / Compra)</option>
+                    <option value="AJUSTE">AJUSTE (Conteo físico +/-)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Cantidad (entero) *
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    value={movQty}
+                    onChange={(e) => setMovQty(e.target.value)}
+                    placeholder={movType === 'ENTRADA' ? 'Ej. 25' : 'Ej. 5 o -3'}
+                    className="h-9 w-full rounded-lg border border-slate-300 px-3 text-xs tabular-nums focus:border-[#4F46E5] focus:outline-none"
+                    required
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Cantidad (entero) *
+                  Motivo obligatorio *
                 </label>
                 <input
-                  type="number"
-                  step="1"
-                  value={movQty}
-                  onChange={(e) => setMovQty(e.target.value)}
-                  placeholder={movType === 'ENTRADA' ? 'Ej. 25' : 'Ej. 5 o -3'}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                  type="text"
+                  minLength={3}
+                  value={movReason}
+                  onChange={(e) => setMovReason(e.target.value)}
+                  placeholder="Ej. Reposición factura proveedor #4421"
+                  className="h-9 w-full rounded-lg border border-slate-300 px-3 text-xs focus:border-[#4F46E5] focus:outline-none"
                   required
                 />
               </div>
-            </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Motivo obligatorio *
-              </label>
-              <input
-                type="text"
-                minLength={3}
-                value={movReason}
-                onChange={(e) => setMovReason(e.target.value)}
-                placeholder="Ej. Reposición factura proveedor #4421"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={savingMov}
-              className="rounded-lg bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
-            >
-              {savingMov ? 'Registrando...' : 'Guardar Movimiento en Kardex'}
-            </button>
-          </form>
-        </section>
+              <button
+                type="submit"
+                disabled={savingMov}
+                className="rounded-lg bg-[#0F172A] px-5 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+              >
+                {savingMov ? 'Registrando...' : 'Guardar Movimiento en Kardex'}
+              </button>
+            </form>
+          </section>
+        </div>
       )}
 
-      {/* Tab 3: Kardex */}
+      {/* Tab 3: Kardex con SearchableSelect y tabla ordenable */}
       {activeTab === 'kardex' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
-            <select
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <div className="grid shrink-0 grid-cols-1 gap-2.5 rounded-xl border border-[#E2E8F0] bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+            <SearchableSelect
+              options={kardexProductOptions}
               value={kardexProductId}
-              onChange={(e) => setKardexProductId(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
-            >
-              <option value="">Todos los productos</option>
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.sku} — {p.nombre}
-                </option>
-              ))}
-            </select>
+              onChange={setKardexProductId}
+              placeholder="Todos los productos"
+              searchPlaceholder="Buscar por SKU o nombre..."
+              ariaLabel="Filtrar kardex por producto"
+            />
 
             <select
               value={kardexTipo}
               onChange={(e) => setKardexTipo(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+              className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs"
             >
               <option value="">Todos los tipos</option>
               <option value="ENTRADA">Entrada</option>
@@ -341,7 +432,7 @@ export function InventoryPage() {
               type="date"
               value={kardexStart}
               onChange={(e) => setKardexStart(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="h-9 rounded-lg border border-slate-300 px-3 text-xs"
               aria-label="Fecha inicio"
             />
 
@@ -349,15 +440,15 @@ export function InventoryPage() {
               type="date"
               value={kardexEnd}
               onChange={(e) => setKardexEnd(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="h-9 rounded-lg border border-slate-300 px-3 text-xs"
               aria-label="Fecha fin"
             />
           </div>
 
-          <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+          <section className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
             {loading ? (
               <p className="py-10 text-center text-sm text-slate-500">Cargando kardex...</p>
-            ) : movements.length === 0 ? (
+            ) : sortedMovements.length === 0 ? (
               <div className="p-6">
                 <EmptyState
                   title="Sin movimientos registrados"
@@ -365,53 +456,89 @@ export function InventoryPage() {
                 />
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                      <th className="px-4 py-3 font-semibold">Fecha</th>
-                      <th className="px-4 py-3 font-semibold">Producto</th>
-                      <th className="px-4 py-3 font-semibold">Tipo</th>
-                      <th className="px-4 py-3 text-center font-semibold">Cant.</th>
-                      <th className="px-4 py-3 text-center font-semibold">Stock Ant. → Nuevo</th>
-                      <th className="px-4 py-3 font-semibold">Motivo</th>
-                      <th className="px-4 py-3 font-semibold">Usuario</th>
+              <table className="w-full text-left text-xs">
+                <thead className="sticky top-0 z-10 bg-slate-50">
+                  <tr className="border-b border-slate-200">
+                    <SortableHeader
+                      label="Fecha"
+                      sortKey="created_at"
+                      activeKey={kardexSortKey}
+                      direction={kardexSortDir}
+                      onSort={toggleKardexSort}
+                    />
+                    <SortableHeader
+                      label="Producto"
+                      sortKey="producto"
+                      activeKey={kardexSortKey}
+                      direction={kardexSortDir}
+                      onSort={toggleKardexSort}
+                    />
+                    <SortableHeader
+                      label="Tipo"
+                      sortKey="tipo"
+                      activeKey={kardexSortKey}
+                      direction={kardexSortDir}
+                      onSort={toggleKardexSort}
+                    />
+                    <SortableHeader
+                      label="Cant."
+                      sortKey="cantidad"
+                      activeKey={kardexSortKey}
+                      direction={kardexSortDir}
+                      onSort={toggleKardexSort}
+                      align="center"
+                    />
+                    <SortableHeader
+                      label="Stock Ant. → Nuevo"
+                      sortKey="stock_nuevo"
+                      activeKey={kardexSortKey}
+                      direction={kardexSortDir}
+                      onSort={toggleKardexSort}
+                      align="center"
+                    />
+                    <th className="px-4 py-2.5 font-semibold text-[#64748B]">Motivo</th>
+                    <SortableHeader
+                      label="Usuario"
+                      sortKey="usuario"
+                      activeKey={kardexSortKey}
+                      direction={kardexSortDir}
+                      onSort={toggleKardexSort}
+                    />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {sortedMovements.map((m) => (
+                    <tr key={m.id} className="hover:bg-slate-50">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-slate-600">
+                        {formatDateTime(m.created_at)}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="font-semibold text-[#0F172A]">{m.producto_nombre}</div>
+                        <div className="font-mono text-[11px] text-[#64748B]">
+                          {m.producto_sku}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <MovementTypeBadge type={m.tipo} />
+                      </td>
+                      <td
+                        className={`px-4 py-2.5 text-center font-bold tabular-nums ${
+                          m.cantidad > 0 ? 'text-[#059669]' : 'text-red-700'
+                        }`}
+                      >
+                        {m.cantidad > 0 ? `+${m.cantidad}` : m.cantidad}
+                      </td>
+                      <td className="px-4 py-2.5 text-center tabular-nums text-slate-700">
+                        {m.stock_anterior} → <strong>{m.stock_nuevo}</strong>
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-700">{m.motivo}</td>
+                      <td className="px-4 py-2.5 text-slate-600">
+                        {m.usuario_nombre ?? m.usuario_username}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {movements.map((m) => (
-                      <tr key={m.id} className="hover:bg-slate-50">
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                          {formatDateTime(m.created_at)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-slate-900">{m.producto_nombre}</div>
-                          <div className="font-mono text-[11px] text-slate-500">
-                            {m.producto_sku}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <MovementTypeBadge type={m.tipo} />
-                        </td>
-                        <td
-                          className={`px-4 py-3 text-center font-bold ${
-                            m.cantidad > 0 ? 'text-emerald-700' : 'text-red-700'
-                          }`}
-                        >
-                          {m.cantidad > 0 ? `+${m.cantidad}` : m.cantidad}
-                        </td>
-                        <td className="px-4 py-3 text-center text-slate-700">
-                          {m.stock_anterior} → <strong>{m.stock_nuevo}</strong>
-                        </td>
-                        <td className="px-4 py-3 text-slate-700">{m.motivo}</td>
-                        <td className="px-4 py-3 text-slate-600">
-                          {m.usuario_nombre ?? m.usuario_username}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
             )}
           </section>
         </div>

@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import { env } from '../config/env';
 import { AppError } from '../middlewares/errorHandler';
 import { userRepository } from '../repositories/user.repository';
-import { CreateUserInput } from '../schemas/user.schema';
+import { CreateUserInput, UpdateUserInput } from '../schemas/user.schema';
 import { UserPublic } from '../types/domain';
 
 function isDuplicateError(err: unknown): boolean {
@@ -24,6 +24,43 @@ export const userService = {
         passwordHash,
         rol: input.rol,
       });
+    } catch (err) {
+      if (isDuplicateError(err)) {
+        throw new AppError(409, 'USERNAME_DUPLICADO', 'El nombre de usuario ya está registrado');
+      }
+      throw err;
+    }
+  },
+
+  async updateUser(
+    targetUserId: number,
+    input: UpdateUserInput,
+    actingAdminId: number,
+  ): Promise<UserPublic> {
+    if (targetUserId === actingAdminId && input.rol !== 'ADMIN') {
+      throw new AppError(
+        400,
+        'SELF_ROLE_DOWNGRADE_FORBIDDEN',
+        'No puedes cambiar tu propio rol de administrador',
+      );
+    }
+
+    const passwordHash = input.password
+      ? await bcrypt.hash(input.password, env.BCRYPT_ROUNDS)
+      : undefined;
+
+    try {
+      const updated = await userRepository.update(targetUserId, {
+        nombre: input.nombre,
+        username: input.username,
+        rol: input.rol,
+        passwordHash,
+      });
+
+      if (!updated) {
+        throw new AppError(404, 'USUARIO_NO_ENCONTRADO', 'El usuario solicitado no existe');
+      }
+      return updated;
     } catch (err) {
       if (isDuplicateError(err)) {
         throw new AppError(409, 'USERNAME_DUPLICADO', 'El nombre de usuario ya está registrado');

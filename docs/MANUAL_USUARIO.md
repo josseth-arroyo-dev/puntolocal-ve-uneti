@@ -30,8 +30,10 @@ La barra superior muestra siempre la **Tasa BCV vigente**, el modo de operación
 ## 3. Guía Paso a Paso de Flujos Principales
 
 ### 3.1 Panel Operativo y Actualización de Tasa BCV (`Dashboard`)
-1. Al iniciar sesión accedes al **Panel Operativo** (`Dashboard`), donde visualizas 4 tarjetas KPI del día: **Ventas del día (Bs. / USD)**, **Comprobantes emitidos**, **Tasa BCV Vigente** y **Alertas de inventario**.
-2. *(Solo `ADMIN`)* En la tarjeta **Tasa BCV e Historial Reciente**, ingresa la **Nueva tasa (Bs. por 1 USD)** (ejemplo: `46.5000`), confirma la **Fuente** (`BCV_MANUAL`) y presiona **Actualizar tasa BCV**.
+1. Al iniciar sesión accedes al **Panel Operativo** (`Dashboard`), donde visualizas 4 tarjetas KPI del día: **Ventas del día (Bs. / USD)**, **Comprobantes emitidos**, **Tasa BCV Vigente** (con etiqueta de origen **`BCV API`** o **`Manual`** y aviso en ámbar si está desactualizada respecto a hoy en Venezuela) y **Alertas de inventario**.
+2. *(Solo `ADMIN`)* En la tarjeta **Tasa BCV e Historial Reciente** dispones de dos opciones:
+   - **Sincronizar BCV (API):** Consulta automáticamente la tasa oficial desde el servicio externo configurado (`ve.dolarapi.com`). El sistema además sincroniza automáticamente al arrancar y a las `09:00` y `13:00` (hora Venezuela). Si el equipo está sin internet, el sistema conserva sin errores la última tasa guardada localmente.
+   - **Actualización Manual (`BCV_MANUAL`):** Ingresa la **Nueva tasa (Bs. por 1 USD)** y presiona **Guardar Tasa Manual**.
 3. Todos los artículos configurados como **`BCV`** recalculan su precio en bolívares inmediatamente; los artículos **`Fijo Bs`** conservan intacto su precio en bolívares y las ventas pasadas mantienen congelada su tasa histórica.
 4. En el panel derecho (**Alertas de Stock Mínimo y Agotados**) puedes revisar de inmediato los artículos marcados en ámbar (**Bajo Stock**) o rojo (**Agotado**).
 
@@ -39,28 +41,30 @@ La barra superior muestra siempre la **Tasa BCV vigente**, el modo de operación
 
 ---
 
-### 3.2 Gestión de Catálogo, Imágenes Locales y Precios Híbridos (`Catálogo y Precios`)
-1. Entra a **Catálogo y Precios** en el menú lateral.
-2. Usa el buscador por SKU/nombre, los filtros por categoría o tipo de precio (**Solo BCV** / **Solo Fijo Bs**) y el **conmutador de vista (`Tarjetas` / `Lista`)** para visualizar el catálogo con miniaturas locales y precios alineados.
-3. *(Solo `ADMIN`)* Para añadir una categoría, escríbela en **Nueva categoría...** y pulsa **Crear**.
-4. *(Solo `ADMIN`)* Para crear o editar un artículo, haz clic en **Nuevo Producto** (o **Editar** en cualquier producto) para abrir el formulario estructurado en 2 columnas:
-   - **Columna izquierda (Imagen local 100% offline):** pulsa **Seleccionar imagen** o **Cambiar foto** para cargar una fotografía en formato `JPG`, `PNG` o `WEBP` (máx. `2 MB`) con vista previa inmediata, o **Quitar foto** para eliminar la imagen asociada del disco y la base de datos. Al crear un producto nuevo con imagen seleccionada, se guarda el producto y se sube la imagen automáticamente.
-   - **Columna derecha:** completa **1. Identificación** (SKU, Categoría, Nombre), **2. Regla de Precio** (**Indexado a Tasa BCV** o **Precio Fijo en Bolívares**, con **vista previa en tiempo real** del precio calculado en `Bs.` y `$ USD`) y **3. Inventario y Descripción** (Costo ref. USD, Stock Inicial —si es `> 0` registra una `ENTRADA` en Kardex—, Stock Mínimo y Descripción).
+### 3.2 Gestión de Catálogo, Categorías, Imágenes Locales y Precios Híbridos (`Catálogo y Precios`)
+1. Entra a **Catálogo y Precios** en el menú lateral. En la parte superior encontrarás **2 pestañas**: **`Productos`** y **`Categorías`** *(edición y gestión de categorías disponible para `ADMIN`)*.
+2. En la pestaña **`Productos`**:
+   - Usa el buscador por SKU/nombre, el **selector buscable de Categoría**, el filtro por **Tipo de Precio** (`Todos` / `Solo BCV` / `Solo Fijo Bs`), el filtro de **Stock** (`Todos` / `Disponible` / `Bajo Stock` / `Agotado`) y el **conmutador de vista (`Tarjetas` / `Lista`)**.
+   - Haz clic en cualquier **miniatura de producto** para abrir la **vista ampliada (lightbox)** con foto en grande, nombre y SKU.
+   - En vista **Lista**, haz clic en cualquier cabecera de columna para **ordenar ascendente o descendente**.
+3. *(Solo `ADMIN`)* Para crear o editar un artículo, haz clic en **`+ Nuevo Producto`** (o **`Editar`** en cualquier artículo) para abrir el **modal estructurado en 2 columnas**:
+   - **Columna izquierda (Imagen local 100% offline):** pulsa **Seleccionar imagen** o **Cambiar foto** para cargar una fotografía `JPG`, `PNG` o `WEBP` (máx. `2 MB`) con vista previa inmediata, o **Quitar foto** para eliminarla.
+   - **Columna derecha:** completa **1. Identificación** (SKU, Categoría con buscador instantáneo, Nombre), **2. Regla de Precio** (**Indexado a Tasa BCV** o **Precio Fijo en Bolívares**, con **vista previa en tiempo real** en `Bs.` y `$ USD`) y **3. Inventario y Descripción**.
    - Presiona **Crear Producto** o **Guardar Cambios**.
-5. *(Solo `ADMIN`)* Usa **Desactivar / Activar** para controlar la disponibilidad de un artículo sin borrar su historial.
+4. *(Solo `ADMIN`)* En la pestaña **`Categorías`** puedes crear nuevas categorías (**`+ Nueva Categoría`**), **renombrarlas (`Editar`)**, ver el conteo de productos asociados y **Activar / Desactivar** categorías mediante modal.
 
 ---
 
 ### 3.3 Inventario, Alertas y Kardex (`Inventario y Kardex` — solo `ADMIN`)
 1. Accede a **Inventario y Kardex** y selecciona la pestaña deseada:
-   - **Alertas de Reposición:** Muestra todos los artículos agotados o en bajo stock con acceso directo **Cargar Entrada**.
-   - **Registrar Entrada / Ajuste:** Selecciona el producto, elige **ENTRADA** (cantidad positiva) o **AJUSTE** (positivo o negativo sin dejar stock por debajo de `0`), escribe el **Motivo obligatorio** y pulsa **Guardar Movimiento en Kardex**.
-   - **Kardex de Movimientos:** Filtra la auditoría completa (`Entrada`, `Venta POS`, `Ajuste`, `Anulación`) por producto, tipo y rango de fechas, viendo `Stock Ant. → Nuevo` y el usuario responsable.
+   - **Alertas de Reposición:** Tabla ordenable con todos los artículos agotados o en bajo stock y acceso directo **Cargar Entrada**.
+   - **Registrar Entrada / Ajuste:** Selecciona el producto usando el **buscador desplegable por SKU/nombre** (que muestra stock actual), elige **ENTRADA** o **AJUSTE** (sin dejar stock por debajo de `0`), escribe el **Motivo obligatorio** y pulsa **Guardar Movimiento en Kardex**.
+   - **Kardex de Movimientos:** Filtra la auditoría completa (`Entrada`, `Venta POS`, `Ajuste`, `Anulación`) usando el selector buscable de producto, tipo y rango de fechas, con ordenamiento por columnas y cabeceras fijas.
 
 ---
 
 ### 3.4 Cobro en Mostrador con Pagos Simples o Mixtos (`Punto de Venta`)
-1. Abre **Punto de Venta** (`POS`). Puedes alternar entre vista **Tarjetas** y vista **Lista**, filtrar mediante chips de categoría o presionar **`F4`** para enfocar el buscador por SKU/nombre.
+1. Abre **Punto de Venta** (`POS`). Puedes alternar entre vista **Tarjetas** y vista **Lista**, filtrar mediante el **buscador desplegable de categoría** en la barra superior o presionar **`F4`** para enfocar el buscador por SKU/nombre. Haz clic en cualquier miniatura para previsualizar la foto ampliada del producto.
 2. Haz clic en **`+`** en cada artículo para añadirlo al **Carrito de Compra** (panel derecho compacto con foto miniatura, precio c/u, controles `-` / `+` y total en **Bs.** / **$ USD**).
 3. Pulsa **Procesar Pago (F2)** (o la tecla **`F2`**) para abrir el modal **PROCESAR PAGO**.
 4. Opcionalmente edita el nombre del **Cliente** (por defecto `Consumidor Final`) y su **Cédula / RIF**.
@@ -90,8 +94,8 @@ Al confirmar la venta se muestra el **Comprobante Interno / Nota de Entrega** co
 
 ### 3.7 Reportes y Cierre Diario (`Reportes y Cierre`)
 1. Entra a **Reportes y Cierre**:
-   - **Cierre Diario / Rango:** Selecciona fechas (o pulsa **Hoy**) para consultar **Total Ventas Netas (Bs. / USD)**, **Tickets Completados** (excluyendo anuladas), **Total Recibido**, **Total Vueltos** y la tabla **Desglose por Método de Pago**. Haz clic en **Imprimir Reporte** si deseas guardarlo en PDF.
-   - *(Solo `ADMIN`)* **Valoración de Inventario y Reposición:** Muestra el total de SKUs/unidades activas, valoración a precio de venta (Bs. y USD), costo referencial USD y la tabla de **Productos por Reponer**.
+   - **Cierre Diario / Rango:** Selecciona fechas (o pulsa **Hoy**) para consultar **Total Ventas Netas (Bs. / USD)**, **Tickets Completados** (excluyendo anuladas), **Total Recibido**, **Total Vueltos**, la tabla ordenable **Desglose por Método de Pago** y la tabla **Ventas del Período** con botón **`Ver / Imprimir`** en cada fila para abrir y reimprimir cualquier comprobante en un modal sin salir del reporte. Haz clic en **Imprimir Reporte** para guardar el cierre completo en PDF.
+   - *(Solo `ADMIN`)* **Valoración de Inventario y Reposición:** Muestra el total de SKUs/unidades activas, valoración a precio de venta (Bs. y USD), costo referencial USD y la tabla ordenable de **Productos por Reponer**.
 
 ![Reporte de Cierre Diario por Método de Pago](./capturas/05-reportes-cierre.png)
 
@@ -99,8 +103,8 @@ Al confirmar la venta se muestra el **Comprobante Interno / Nota de Entrega** co
 
 ### 3.8 Gestión de Usuarios (`Usuarios` — solo `ADMIN`)
 1. Entra a **Usuarios** en el menú lateral.
-2. Usa el formulario inline **Registrar Nuevo Usuario** para crear cuentas con rol **`CAJERO`** o **`ADMIN`**.
-3. En la tabla inferior puedes **Activar** o **Desactivar** cuentas (un usuario inactivo pierde inmediatamente el acceso al sistema).
+2. Haz clic en **`+ Nuevo Usuario`** (esquina superior derecha) para abrir el modal de registro de cuentas **`CAJERO`** o **`ADMIN`**.
+3. En la tabla ordenable puedes pulsar **`Editar`** en cualquier fila para actualizar nombre, usuario, rol o contraseña opcional, o pulsar **`Activar` / `Desactivar`** para controlar el acceso inmediato (el sistema impide desactivar o degradar tu propia cuenta de administrador).
 
 ---
 
@@ -121,7 +125,7 @@ Al confirmar la venta se muestra el **Comprobante Interno / Nota de Entrega** co
 1. **Minuto 0:00 – 1:30 | Problema y Metodología Spec-Driven:**
    - Mostrar [`PROJECT_SPEC.md`](../PROJECT_SPEC.md), `docs/planificacion/01..05.md` y [`docs/IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) aprobado por hitos. Explicar la problemática de papelerías venezolanas (licencias costosas, fallas de internet y precios híbridos BCV/Fijo Bs).
 2. **Minuto 1:30 – 3:00 | Auditoría con Skill en Google Antigravity:**
-   - Mostrar `.agent/skills/validador-pos-mysql/SKILL.md` y el reporte en verde [`docs/AUDITORIA_SKILL_HITO5.md`](./AUDITORIA_SKILL_HITO5.md) (`0 CRITICAL`, `0 MAJOR`, `30/30` tests en verde, `0 CDNs`).
+   - Mostrar `.agent/skills/validador-pos-mysql/SKILL.md` y el reporte en verde [`docs/AUDITORIA_SKILL_HITO5.md`](./AUDITORIA_SKILL_HITO5.md) (`0 CRITICAL`, `0 MAJOR`, `42/42` tests en verde, `0 CDNs`).
    - ![Evidencia de Ejecución del Skill validador-pos-mysql](./capturas/06-skill-antigravity.png)
 3. **Minuto 3:00 – 6:30 | Recorrido en Vivo (App Desplegada / Demo):**
    - Iniciar sesión como `ADMIN` → revisar alertas de bajo stock/agotado en `Dashboard` → actualizar la **Tasa BCV** en vivo y demostrar en `Catálogo y Precios` cómo cambia un artículo `BCV` mientras un artículo `Fijo Bs` permanece idéntico.

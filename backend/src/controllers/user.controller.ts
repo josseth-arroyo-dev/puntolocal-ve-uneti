@@ -1,5 +1,9 @@
 import { NextFunction, Request, Response } from 'express';
-import { CreateUserInput, UpdateUserStatusInput } from '../schemas/user.schema';
+import {
+  CreateUserInput,
+  UpdateUserInput,
+  UpdateUserStatusInput,
+} from '../schemas/user.schema';
 import { userService } from '../services/user.service';
 import { sendSuccess } from '../utils/response';
 
@@ -18,6 +22,18 @@ export const userController = {
       const body = req.body as CreateUserInput;
       const user = await userService.createUser(body);
       sendSuccess(res, user, 'Usuario creado correctamente', 201);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async update(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const targetId = Number(req.params.id);
+      const body = req.body as UpdateUserInput;
+      const actingAdminId = req.user!.id;
+      const updated = await userService.updateUser(targetId, body, actingAdminId);
+      sendSuccess(res, updated, 'Usuario actualizado correctamente', 200);
     } catch (err) {
       next(err);
     }

@@ -111,6 +111,44 @@ export const userRepository = {
     return mapUserPublic(rows[0]);
   },
 
+  async update(
+    id: number,
+    params: {
+      nombre: string;
+      username: string;
+      rol: UserRole;
+      passwordHash?: string;
+    },
+  ): Promise<UserPublic | null> {
+    let result: ResultSetHeader;
+    if (params.passwordHash) {
+      [result] = await pool.execute<ResultSetHeader>(
+        `UPDATE users
+         SET nombre = ?, username = ?, rol = ?, password_hash = ?
+         WHERE id = ?`,
+        [params.nombre, params.username, params.rol, params.passwordHash, id],
+      );
+    } else {
+      [result] = await pool.execute<ResultSetHeader>(
+        `UPDATE users
+         SET nombre = ?, username = ?, rol = ?
+         WHERE id = ?`,
+        [params.nombre, params.username, params.rol, id],
+      );
+    }
+
+    if (result.affectedRows === 0) return null;
+
+    const [rows] = await pool.execute<UserPublicRow[]>(
+      `SELECT id, nombre, username, rol, activo, created_at, updated_at
+       FROM users
+       WHERE id = ?
+       LIMIT 1`,
+      [id],
+    );
+    return rows.length > 0 ? mapUserPublic(rows[0]) : null;
+  },
+
   async updateStatus(id: number, activo: boolean): Promise<UserPublic | null> {
     const [result] = await pool.execute<ResultSetHeader>(
       `UPDATE users SET activo = ? WHERE id = ?`,

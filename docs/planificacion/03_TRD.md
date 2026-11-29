@@ -70,12 +70,16 @@ backend/src/
 | `GET` | `/api/v1/auth/me` | Datos del usuario autenticado | `ADMIN`, `CAJERO` | `200`, `401` |
 | `GET` | `/api/v1/users` | Listar usuarios del negocio | `ADMIN` | `200`, `403` |
 | `POST` | `/api/v1/users` | Crear usuario (`ADMIN` o `CAJERO`) | `ADMIN` | `201`, `400`, `409` |
+| `PUT` | `/api/v1/users/:id` | Editar nombre, username, rol y contraseña opcional | `ADMIN` | `200`, `400`, `404`, `409` |
 | `PATCH` | `/api/v1/users/:id/status` | Activar o desactivar usuario | `ADMIN` | `200`, `404` |
-| `GET` | `/api/v1/exchange-rates/current` | Obtener tasa BCV vigente | `ADMIN`, `CAJERO` | `200`, `404` |
-| `GET` | `/api/v1/exchange-rates` | Historial de tasas BCV | `ADMIN`, `CAJERO` | `200` |
-| `POST` | `/api/v1/exchange-rates` | Registrar nueva tasa BCV vigente | `ADMIN` | `201`, `400` |
-| `GET` | `/api/v1/categories` | Listar categorías activas | `ADMIN`, `CAJERO` | `200` |
+| `GET` | `/api/v1/exchange-rates/current` | Obtener tasa BCV vigente con origen y estado `esta_desactualizada` | `ADMIN`, `CAJERO` | `200`, `404` |
+| `GET` | `/api/v1/exchange-rates` | Historial de tasas BCV enriquecido (`origen_tipo`, `fecha_referencia`) | `ADMIN`, `CAJERO` | `200` |
+| `POST` | `/api/v1/exchange-rates` | Registrar nueva tasa BCV manual vigente | `ADMIN` | `201`, `400` |
+| `POST` | `/api/v1/exchange-rates/sync` | Sincronizar tasa BCV contra API externa (tolerante a modo offline) | `ADMIN` | `200` |
+| `GET` | `/api/v1/categories` | Listar categorías (`?includeInactive=true`) con `total_productos` | `ADMIN`, `CAJERO` | `200` |
 | `POST` | `/api/v1/categories` | Crear categoría | `ADMIN` | `201`, `409` |
+| `PUT` | `/api/v1/categories/:id` | Editar nombre de categoría | `ADMIN` | `200`, `400`, `404`, `409` |
+| `PATCH` | `/api/v1/categories/:id/status` | Activar o desactivar categoría (soft delete) | `ADMIN` | `200`, `404` |
 | `GET` | `/api/v1/payment-methods` | Listar métodos de pago activos | `ADMIN`, `CAJERO` | `200` |
 | `GET` | `/api/v1/products` | Listar/buscar productos con precios Bs y USD calculados | `ADMIN`, `CAJERO` | `200` |
 | `GET` | `/api/v1/products/alerts` | Listar productos con `stock_actual <= stock_minimo` | `ADMIN`, `CAJERO` | `200` |

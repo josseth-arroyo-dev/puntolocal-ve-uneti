@@ -1,14 +1,25 @@
 import { Ban, Eye, Search } from 'lucide-react';
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { SaleReceiptPrint } from '../components/receipts/SaleReceiptPrint';
 import { AlertBanner } from '../components/ui/AlertBanner';
 import { EmptyState } from '../components/ui/EmptyState';
+import { SortableHeader } from '../components/ui/SortableHeader';
 import { SaleStatusBadge } from '../components/ui/StatusBadge';
+import { useTableSort } from '../components/ui/useTableSort';
 import { useAuth } from '../context/useAuth';
 import { getErrorMessage } from '../services/httpClient';
 import { salesApi } from '../services/sales.api';
 import { SaleDetail, SaleStatus, SaleSummary } from '../types/api';
 import { formatBs, formatDateTime, formatRate, formatUsd } from '../utils/format';
+
+type SaleSortKey =
+  | 'numero_comprobante'
+  | 'created_at'
+  | 'cliente_nombre'
+  | 'cajero_nombre'
+  | 'tasa_bcv_aplicada'
+  | 'total_bs'
+  | 'estado';
 
 export function SalesHistoryPage() {
   const { user } = useAuth();
@@ -57,6 +68,26 @@ export function SalesHistoryPage() {
     void loadSales();
   }, [loadSales]);
 
+  const saleAccessors = useMemo<Record<SaleSortKey, (item: SaleSummary) => string | number>>(
+    () => ({
+      numero_comprobante: (s) => s.numero_comprobante,
+      created_at: (s) => new Date(s.created_at).getTime() || 0,
+      cliente_nombre: (s) => s.cliente_nombre,
+      cajero_nombre: (s) => s.cajero_nombre ?? s.cajero_username ?? '',
+      tasa_bcv_aplicada: (s) => s.tasa_bcv_aplicada,
+      total_bs: (s) => s.total_bs,
+      estado: (s) => s.estado,
+    }),
+    [],
+  );
+
+  const {
+    sortedItems: sortedSales,
+    sortKey,
+    sortDirection,
+    toggleSort,
+  } = useTableSort(sales, saleAccessors, 'created_at', 'desc');
+
   async function handleInspectSale(saleId: number) {
     setLoadingDetail(true);
     setError(null);
@@ -99,33 +130,41 @@ export function SalesHistoryPage() {
 
   if (selectedSale) {
     return (
-      <SaleReceiptPrint
-        sale={selectedSale}
-        onBack={() => setSelectedSale(null)}
-        backLabel="Volver al historial de ventas"
-      />
+      <div className="print-unlock h-full overflow-y-auto pr-1">
+        <SaleReceiptPrint
+          sale={selectedSale}
+          onBack={() => setSelectedSale(null)}
+          backLabel="Volver al historial de ventas"
+        />
+      </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900">Historial de Ventas</h1>
-        <p className="text-xs text-slate-600">
+    <div className="flex flex-col gap-3.5 lg:h-full lg:overflow-hidden">
+      <div className="shrink-0">
+        <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">Historial de Ventas</h1>
+        <p className="text-xs text-[#64748B]">
           {isAdmin
             ? 'Consulta de todos los comprobantes emitidos, reimpresión y anulación controlada'
             : 'Consulta y reimpresión de tus ventas del turno'}
         </p>
       </div>
 
-      {error && <AlertBanner type="error" message={error} onClose={() => setError(null)} />}
+      {error && (
+        <div className="shrink-0">
+          <AlertBanner type="error" message={error} onClose={() => setError(null)} />
+        </div>
+      )}
       {feedback && (
-        <AlertBanner type="success" message={feedback} onClose={() => setFeedback(null)} />
+        <div className="shrink-0">
+          <AlertBanner type="success" message={feedback} onClose={() => setFeedback(null)} />
+        </div>
       )}
 
       {/* Panel inline de anulación (solo ADMIN) */}
       {isAdmin && cancelTarget && (
-        <section className="rounded-xl border border-red-200 bg-red-50/70 p-5">
+        <section className="shrink-0 rounded-xl border border-red-200 bg-red-50/70 p-4">
           <h2 className="text-sm font-bold text-red-900">
             Anular Comprobante {cancelTarget.numero_comprobante}
           </h2>
@@ -168,7 +207,7 @@ export function SalesHistoryPage() {
       )}
 
       {/* Filtros */}
-      <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid shrink-0 grid-cols-1 gap-2.5 rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
@@ -176,14 +215,14 @@ export function SalesHistoryPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="N° comprobante o cliente..."
-            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-xs focus:border-indigo-500 focus:outline-none"
+            className="h-9 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-xs focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#EEF2FF]"
           />
         </div>
 
         <select
           value={estado}
           onChange={(e) => setEstado(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+          className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs focus:border-[#4F46E5] focus:outline-none"
         >
           <option value="">Todos los estados</option>
           <option value="COMPLETADA">Completadas</option>
@@ -194,7 +233,7 @@ export function SalesHistoryPage() {
           type="date"
           value={fechaInicio}
           onChange={(e) => setFechaInicio(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+          className="h-9 rounded-lg border border-slate-300 px-3 text-xs focus:border-[#4F46E5] focus:outline-none"
           aria-label="Fecha inicio"
         />
 
@@ -202,16 +241,16 @@ export function SalesHistoryPage() {
           type="date"
           value={fechaFin}
           onChange={(e) => setFechaFin(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+          className="h-9 rounded-lg border border-slate-300 px-3 text-xs focus:border-[#4F46E5] focus:outline-none"
           aria-label="Fecha fin"
         />
       </div>
 
       {/* Tabla de ventas */}
-      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
         {loading ? (
           <p className="py-10 text-center text-sm text-slate-500">Cargando ventas...</p>
-        ) : sales.length === 0 ? (
+        ) : sortedSales.length === 0 ? (
           <div className="p-6">
             <EmptyState
               title="Sin ventas para los filtros seleccionados"
@@ -219,55 +258,100 @@ export function SalesHistoryPage() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="min-h-0 flex-1 overflow-auto">
             <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                  <th className="px-4 py-3 font-semibold">Comprobante</th>
-                  <th className="px-4 py-3 font-semibold">Fecha</th>
-                  <th className="px-4 py-3 font-semibold">Cliente</th>
-                  <th className="px-4 py-3 font-semibold">Cajero</th>
-                  <th className="px-4 py-3 text-right font-semibold">Tasa BCV</th>
-                  <th className="px-4 py-3 text-right font-semibold">Total Bs. / USD</th>
-                  <th className="px-4 py-3 text-center font-semibold">Estado</th>
-                  <th className="px-4 py-3 text-right font-semibold">Acciones</th>
+              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50">
+                <tr>
+                  <SortableHeader
+                    label="Comprobante"
+                    sortKey="numero_comprobante"
+                    activeKey={sortKey}
+                    direction={sortDirection}
+                    onSort={toggleSort}
+                  />
+                  <SortableHeader
+                    label="Fecha"
+                    sortKey="created_at"
+                    activeKey={sortKey}
+                    direction={sortDirection}
+                    onSort={toggleSort}
+                  />
+                  <SortableHeader
+                    label="Cliente"
+                    sortKey="cliente_nombre"
+                    activeKey={sortKey}
+                    direction={sortDirection}
+                    onSort={toggleSort}
+                  />
+                  <SortableHeader
+                    label="Cajero"
+                    sortKey="cajero_nombre"
+                    activeKey={sortKey}
+                    direction={sortDirection}
+                    onSort={toggleSort}
+                  />
+                  <SortableHeader
+                    label="Tasa BCV"
+                    sortKey="tasa_bcv_aplicada"
+                    activeKey={sortKey}
+                    direction={sortDirection}
+                    onSort={toggleSort}
+                    align="right"
+                  />
+                  <SortableHeader
+                    label="Total Bs. / USD"
+                    sortKey="total_bs"
+                    activeKey={sortKey}
+                    direction={sortDirection}
+                    onSort={toggleSort}
+                    align="right"
+                  />
+                  <SortableHeader
+                    label="Estado"
+                    sortKey="estado"
+                    activeKey={sortKey}
+                    direction={sortDirection}
+                    onSort={toggleSort}
+                    align="center"
+                  />
+                  <th className="px-4 py-2.5 text-right font-semibold text-[#64748B]">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {sales.map((sale) => (
-                  <tr key={sale.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-mono font-bold text-slate-900">
+                {sortedSales.map((sale) => (
+                  <tr key={sale.id} className="hover:bg-slate-50/80">
+                    <td className="px-4 py-2.5 font-mono font-bold text-[#0F172A]">
                       {sale.numero_comprobante}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                    <td className="whitespace-nowrap px-4 py-2.5 text-slate-600 tabular-nums">
                       {formatDateTime(sale.created_at)}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900">{sale.cliente_nombre}</div>
+                    <td className="px-4 py-2.5">
+                      <div className="font-medium text-[#0F172A]">{sale.cliente_nombre}</div>
                       {sale.cliente_documento && (
-                        <div className="text-[11px] text-slate-500">{sale.cliente_documento}</div>
+                        <div className="text-[11px] text-[#64748B]">{sale.cliente_documento}</div>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">
+                    <td className="px-4 py-2.5 text-slate-600">
                       {sale.cajero_nombre ?? sale.cajero_username}
                     </td>
-                    <td className="px-4 py-3 text-right text-slate-600">
+                    <td className="px-4 py-2.5 text-right text-slate-600 tabular-nums">
                       {formatRate(sale.tasa_bcv_aplicada)}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="font-bold text-slate-900">{formatBs(sale.total_bs)}</div>
-                      <div className="text-[11px] text-indigo-700">{formatUsd(sale.total_usd)}</div>
+                    <td className="px-4 py-2.5 text-right tabular-nums">
+                      <div className="font-bold text-[#0F172A]">{formatBs(sale.total_bs)}</div>
+                      <div className="text-[11px] text-[#4338CA]">{formatUsd(sale.total_usd)}</div>
                     </td>
-                    <td className="px-4 py-3 text-center">
+                    <td className="px-4 py-2.5 text-center">
                       <SaleStatusBadge status={sale.estado} />
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-2.5 text-right">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
                           disabled={loadingDetail}
                           onClick={() => void handleInspectSale(sale.id)}
-                          className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
                         >
                           <Eye className="h-3 w-3" />
                           Ver / Imprimir
@@ -280,7 +364,7 @@ export function SalesHistoryPage() {
                               setCancelReason('');
                               setError(null);
                             }}
-                            className="inline-flex items-center gap-1 rounded border border-red-200 px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
                           >
                             <Ban className="h-3 w-3" />
                             Anular

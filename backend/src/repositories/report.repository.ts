@@ -1,6 +1,11 @@
 import { RowDataPacket } from 'mysql2/promise';
 import { pool } from '../config/database';
-import { CurrencyCode, PaymentMethodSummary } from '../types/domain';
+import {
+  CurrencyCode,
+  DailySummarySaleItem,
+  PaymentMethodSummary,
+  SaleStatus,
+} from '../types/domain';
 import { round2 } from '../utils/pricing';
 
 interface SummaryTotalsRow extends RowDataPacket {
@@ -24,6 +29,19 @@ interface PaymentMethodSummaryRow extends RowDataPacket {
   total_equivalente_bs: number;
 }
 
+interface DailySaleRow extends RowDataPacket {
+  id: number;
+  numero_comprobante: string;
+  created_at: Date;
+  cliente_nombre: string;
+  cajero_nombre: string;
+  total_bs: number;
+  total_usd: number;
+  vuelto_bs: number;
+  tasa_bcv_aplicada: number;
+  estado: SaleStatus;
+}
+
 export const reportRepository = {
   async getDailySummaryAggregates(params: {
     fechaInicio: string;
@@ -36,6 +54,7 @@ export const reportRepository = {
     totalUsd: number;
     totalVueltoBs: number;
     porMetodoPago: PaymentMethodSummary[];
+    ventas: DailySummarySaleItem[];
   }> {
     const startTs = `${params.fechaInicio} 00:00:00`;
     const endTs = `${params.fechaFin} 23:59:59`;
@@ -84,6 +103,17 @@ export const reportRepository = {
       baseParams,
     );
 
+    const [saleRows] = await pool.execute<DailySaleRow[]>(
+      `SELECT s.id, s.numero_comprobante, s.created_at, s.cliente_nombre,
+              u.nombre AS cajero_nombre, s.total_bs, s.total_usd,
+              s.vuelto_bs, s.tasa_bcv_aplicada, s.estado
+       FROM sales s
+       INNER JOIN users u ON u.id = s.user_id
+       WHERE s.estado = 'COMPLETADA' AND ${baseWhere}
+       ORDER BY s.created_at DESC, s.id DESC`,
+      baseParams,
+    );
+
     const totals = totalsRows[0];
     const cancelled = cancelledRows[0];
 
@@ -101,6 +131,18 @@ export const reportRepository = {
         cantidad_pagos: Number(row.cantidad_pagos),
         total_original: round2(Number(row.total_original)),
         total_equivalente_bs: round2(Number(row.total_equivalente_bs)),
+      })),
+      ventas: saleRows.map((row) => ({
+        id: Number(row.id),
+        numero_comprobante: row.numero_comprobante,
+        created_at: row.created_at,
+        cliente_nombre: row.cliente_nombre,
+        cajero_nombre: row.cajero_nombre,
+        total_bs: round2(Number(row.total_bs)),
+        total_usd: round2(Number(row.total_usd)),
+        vuelto_bs: round2(Number(row.vuelto_bs)),
+        tasa_bcv_aplicada: Number(row.tasa_bcv_aplicada),
+        estado: row.estado,
       })),
     };
   },

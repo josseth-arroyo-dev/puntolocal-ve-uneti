@@ -38,9 +38,10 @@ payment_methods (1) ─< (N) sale_payments
 | :--- | :--- | :--- | :--- |
 | `id` | `BIGINT UNSIGNED` | `PK, AUTO_INCREMENT` | Identificador |
 | `tasa_bs_por_usd` | `DECIMAL(12,4)` | `NOT NULL, CHECK (tasa_bs_por_usd > 0)` | Tasa oficial en Bs por 1 USD |
-| `fuente` | `VARCHAR(60)` | `NOT NULL, DEFAULT 'BCV_MANUAL'` | Origen de la carga |
+| `fuente` | `VARCHAR(60)` | `NOT NULL, DEFAULT 'BCV_MANUAL'` | Origen estandarizado: `'BCV_API'` o `'BCV_MANUAL'` |
+| `fecha_referencia` | `DATE` | `NULL` | Fecha YYYY-MM-DD de vigencia en hora Venezuela (`America/Caracas`) |
 | `vigente` | `TINYINT(1)` | `NOT NULL, DEFAULT 1` | `1` solo para la tasa activa actual |
-| `user_id` | `BIGINT UNSIGNED` | `NOT NULL, FK -> users(id)` | Administrador que registró la tasa |
+| `user_id` | `BIGINT UNSIGNED` | `NULL, FK -> users(id)` | Administrador que registró la tasa (`NULL` si sincronización automática del sistema) |
 | `created_at` | `TIMESTAMP` | `DEFAULT CURRENT_TIMESTAMP` | Fecha/hora de actualización |
 
 ### 3. `categories`

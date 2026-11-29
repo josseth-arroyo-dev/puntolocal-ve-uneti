@@ -110,6 +110,13 @@ describe('Reportes Operativos y Alcance RBAC (Integración MySQL)', () => {
     expect(adminSummary.body.data.user_id).toBeNull();
     expect(adminSummary.body.data.cantidad_anuladas).toBeGreaterThanOrEqual(1);
     expect(adminSummary.body.data.total_bs).toBeGreaterThanOrEqual(200);
+    expect(Array.isArray(adminSummary.body.data.ventas)).toBe(true);
+    expect(adminSummary.body.data.ventas.length).toBe(adminSummary.body.data.cantidad_ventas);
+    expect(
+      adminSummary.body.data.ventas.some(
+        (v: { id: number; estado: string }) => v.id === adminSaleId && v.estado === 'COMPLETADA',
+      ),
+    ).toBe(true);
 
     const zelleRow = adminSummary.body.data.por_metodo_pago.find(
       (m: { codigo: string }) => m.codigo === 'ZELLE',
@@ -121,6 +128,10 @@ describe('Reportes Operativos y Alcance RBAC (Integración MySQL)', () => {
     // El cierre del CAJERO solo incluye sus ventas y nunca la venta Zelle del ADMIN
     expect(cajeroSummary.status).toBe(200);
     expect(cajeroSummary.body.data.user_id).toBe(cajeroId);
+    expect(Array.isArray(cajeroSummary.body.data.ventas)).toBe(true);
+    expect(
+      cajeroSummary.body.data.ventas.some((v: { id: number }) => v.id === adminSaleId),
+    ).toBe(false);
     const cajeroZelle = cajeroSummary.body.data.por_metodo_pago.find(
       (m: { codigo: string }) => m.codigo === 'ZELLE',
     );

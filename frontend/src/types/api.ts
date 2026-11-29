@@ -50,21 +50,37 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
+export type ExchangeRateSource = 'BCV_API' | 'BCV_MANUAL';
+export type ExchangeRateOriginType = 'EXTERNA' | 'MANUAL';
+
 export interface ExchangeRate {
   id: number;
   tasa_bs_por_usd: number;
-  fuente: string;
+  fuente: ExchangeRateSource;
+  origen_tipo: ExchangeRateOriginType;
+  fecha_referencia: string;
+  fecha_hoy_ve: string;
+  esta_desactualizada: boolean;
   vigente: boolean;
-  user_id: number;
-  usuario_nombre?: string;
-  usuario_username?: string;
+  user_id: number | null;
+  usuario_nombre?: string | null;
+  usuario_username?: string | null;
   created_at: string;
+}
+
+export interface ExchangeRateSyncResult {
+  tasa_vigente: ExchangeRate | null;
+  actualizada: boolean;
+  fuente_api_fecha: string | null;
+  advertencia_desactualizada: boolean;
+  mensaje: string;
 }
 
 export interface Category {
   id: number;
   nombre: string;
   activo: boolean;
+  total_productos: number;
   created_at: string;
 }
 
@@ -187,6 +203,19 @@ export interface PaymentMethodSummary {
   total_equivalente_bs: number;
 }
 
+export interface DailySummarySaleItem {
+  id: number;
+  numero_comprobante: string;
+  created_at: string;
+  cliente_nombre: string;
+  cajero_nombre: string;
+  total_bs: number;
+  total_usd: number;
+  vuelto_bs: number;
+  tasa_bcv_aplicada: number;
+  estado: SaleStatus;
+}
+
 export interface DailySummaryReport {
   fecha_inicio: string;
   fecha_fin: string;
@@ -198,6 +227,7 @@ export interface DailySummaryReport {
   total_recibido_bs: number;
   total_vuelto_bs: number;
   por_metodo_pago: PaymentMethodSummary[];
+  ventas: DailySummarySaleItem[];
 }
 
 export interface InventoryReportItem extends Product {

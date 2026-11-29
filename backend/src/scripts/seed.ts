@@ -86,8 +86,8 @@ async function runSeeds(): Promise<void> {
 
     if (activeRates === 0) {
       await conn.execute(
-        `INSERT INTO exchange_rates (tasa_bs_por_usd, fuente, vigente, user_id)
-         VALUES (?, 'BCV_MANUAL', 1, ?)`,
+        `INSERT INTO exchange_rates (tasa_bs_por_usd, fuente, fecha_referencia, vigente, user_id)
+         VALUES (?, 'BCV_MANUAL', CURDATE(), 1, ?)`,
         [initialBcvRate, adminId],
       );
     }

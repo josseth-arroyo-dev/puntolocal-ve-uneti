@@ -8,6 +8,9 @@ frontend/dist
 # Secretos y entorno local (NUNCA incluir en la imagen)
 .env
 .env.*
+env.prd
+env.prod
+env.local
 *.pem
 *.key
 

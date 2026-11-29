@@ -1,9 +1,10 @@
 # Variables de entorno y secretos (NUNCA versionar)
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+env.prd
+env.prod
+env.local
 *.pem
 *.key
 
